@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Hand } from './hand.js';
 import { ground, footing, inBoat, toBoat, fromBoat, BOAT, WADE, STEP } from './terrain.js';
 const V = THREE.Vector3, cl = (v, a, b) => Math.max(a, Math.min(b, v)), UP = new V(0, 1, 0);
+// On a Touch controller the grip is pitched 45 degrees off the pointing ray, so a hand glued to it droops. G.handTilt lifts it back (OTHER menu changes it).
+const RX = new V(1, 0, 0);
 export const TELE_MAX = 9, BREATH = 5;
 const FIX = { R: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(0, 0, 1), new V(1, 0, 0), new V(0, 1, 0))), L: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(0, 0, -1), new V(-1, 0, 0), new V(0, 1, 0))) };
 export class Player {
@@ -15,13 +17,14 @@ export class Player {
     // teleport arc
     this.arc = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(31 * 3), 3)), new THREE.LineBasicMaterial({ color: 0xffb040, fog: false })); this.arc.frustumCulled = false; this.ring = new THREE.Mesh(new THREE.RingGeometry(.24, .36, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb040, side: THREE.DoubleSide, fog: false })); G.scene.add(this.arc, this.ring); this.arc.visible = this.ring.visible = false;
   }
+  tilt(deg) { if (deg === this.deg) return; this.deg = deg; const q = new THREE.Quaternion().setFromAxisAngle(RX, deg * Math.PI / 180); for (const s of ['L', 'R']) this.h[s].hand.root.quaternion.copy(q).multiply(FIX[s]); }
   get aboard() { return this.rig.parent === this.G.boat.group; }
   head(o = new V()) { return o.setFromMatrixPosition(this.cam.matrixWorld); }
   board(on) { if (on === this.aboard) return; (on ? this.G.boat.group : this.G.scene).attach(this.rig); if (on) this.G.hint('boat', 'Hold the tiller to drive (the black handle at the back).', 'Press E near the tiller to drive.'); }
   // put the player's HEAD over x,z
   place(x, z, yaw) { this.G.scene.attach(this.rig); if (yaw !== undefined) { if (this.G.vr) { const f = this.cam.getWorldDirection(new V()); this.rig.rotateY(yaw - Math.atan2(-f.x, -f.z)); } else { this.rig.rotation.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; } } this.rig.updateMatrixWorld(true); const h = this.head(); this.rig.position.x += x - h.x; this.rig.position.z += z - h.z; const f = footing(this.G.boat, x, z); this.rig.position.y = f === 'boat' ? BOAT.floor : f === 'land' ? ground(x, z) : -1; this.rig.updateMatrixWorld(true); this.board(f === 'boat'); this.swimT = 0; }
   read() {
-    const G = this.G; this.h.L.vr = this.h.R.vr = G.vr; for (const s of ['L', 'R']) {
+    const G = this.G; this.tilt(G.vr ? G.handTilt : 0); this.h.L.vr = this.h.R.vr = G.vr; for (const s of ['L', 'R']) {
       const h = this.h[s]; let b; if (G.vr) { const gp = h.src?.gamepad; b = { trig: gp?.buttons[0]?.value || 0, grip: gp?.buttons[1]?.value || 0, stick: +!!gp?.buttons[3]?.pressed, thumb: +!!gp?.buttons[4]?.pressed, top: +!!gp?.buttons[5]?.pressed }; h.axes = gp ? [gp.axes[2] || 0, gp.axes[3] || 0] : [0, 0]; if (h.kN && h.src) { h.g.visible = true; h.g.position.copy(h.kN.position); h.g.quaternion.copy(h.kN.quaternion); h.ray.position.copy(h.kN.position); h.ray.quaternion.copy(h.cN.quaternion); } else h.g.visible = false; }
       else { const k = this.keys; b = s === 'R' ? { trig: +(this.mouse[0] || !!this.tap), grip: 0, stick: 0, thumb: 0, top: +!!k.KeyT } : { trig: 0, grip: +!!k.KeyF, stick: 0, thumb: 0, top: 0 }; h.g.visible = true; const sw = this.swing || 0, r = s === 'R', poke = !r ? (this.poke || 0) : 0; const cq = this.cam.quaternion, y = (r ? -.27 : -.30) + (r ? Math.sin(Math.min(1, sw) * Math.PI) * .12 : 0); h.g.position.set(r ? .27 : -.27 + poke * .22, y + poke * .22, -.46 - (r ? Math.sin(sw * Math.PI) * .25 : poke * .34)).applyQuaternion(cq).add(this.cam.position); h.g.quaternion.copy(cq).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(r ? .82 - Math.sin(sw * Math.PI) * 1.2 + (this.charge || 0) * .7 : poke > .1 ? 1.45 : .95, 0, 0))); h.ray.position.copy(h.g.position); h.ray.quaternion.copy(cq); if (r && sw) h.ray.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.sin(sw * Math.PI) * 1.1 + .6, .4 - sw * .8, 0))); }
       for (const n in b) { const on = b[n] > (n === 'trig' || n === 'grip' ? .55 : .5); h.down[n] = on && !h.was[n]; h.up[n] = !on && h.was[n]; h.was[n] = on; } Object.assign(h, { trig: b.trig, grip: b.grip, thumb: b.thumb });

@@ -10,7 +10,7 @@ export class Creature {
   constructor(G, kind, { remote = false, id = UID++ } = {}) {
     this.G = G; this.kind = kind; this.id = id; this.remote = remote; this.def = WATER_ANIMALS[kind] || BOSSES[kind]; this.boss = !!BOSSES[kind]; this.body = this.def.body; this.size = SIZE[kind];
     this.pos = new V(); this.yaw = 0; this.y = 0; this.mode = 'arc'; this.t = 0; this.seed = Math.random() * 999 | 0; this.r = rng(this.seed + 1); this.alive = true; this.squish = 0; this.squishV = 0; this.pushV = new V();
-    this.hp = this.maxhp = this.boss ? this.def.hp * 2 : 0; this.slaps = 0; this.root = new THREE.Group(); this.eyes = []; this.net = null; this.vis = { bend: 0, mouth: 0, tilt: 0, lift: 0 };
+    this.hp = this.maxhp = this.boss ? this.def.hp * 2 : 2 + Math.round(this.size * 3); this.dead = false; this.slaps = 0; this.root = new THREE.Group(); this.eyes = []; this.net = null; this.vis = { bend: 0, mouth: 0, tilt: 0, lift: 0 };
     G.scene.add(this.root); this.f = new Flopper({ size: this.size, seed: this.seed + 1, hop: this.boss ? 1.5 : .32 + this.size * .2, boss: this.boss }); this.legs = 0;
     load(kind).then(() => { if (this.alive) this.build(); });
   }
@@ -23,7 +23,7 @@ export class Creature {
     }
     this.jaw = m.n.jaw; this.eyes = this.G.eyes.pair(m.n, 'eye', { forward: this.body === 'fish' ? new V(.55, .25, 0) : new V(1, .1, 0), max: 1.5, lid: 0x5a5046, far: this.boss ? 90 : 40 });
     if (this.body === 'fish') this.eyes.forEach((e, i) => e.forward.set(.45, .15, (i ? -1 : 1) * .85).normalize()); // one eye each side of the head
-    if (this.boss) { const bar = this.bar = new THREE.Group(); const bg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .14), new THREE.MeshBasicMaterial({ color: 0x1a0f0c })); this.barF = new THREE.Mesh(new THREE.PlaneGeometry(1.62, .08).translate(.81, 0, .01), new THREE.MeshBasicMaterial({ color: 0xd8402a })); this.barF.position.x = -.81; bar.add(bg, this.barF); this.G.scene.add(bar); }
+    { const bar = this.bar = new THREE.Group(); const bg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .14), new THREE.MeshBasicMaterial({ color: 0x1a0f0c })); this.barF = new THREE.Mesh(new THREE.PlaneGeometry(1.62, .08).translate(.81, 0, .01), new THREE.MeshBasicMaterial({ color: 0xd8402a })); this.barF.position.x = -.81; bar.add(bg, this.barF); if (!this.boss) bar.scale.setScalar(.24); this.G.scene.add(bar); }
   }
   // leap out of the water in an arc
   launch(from, to) { this.from = from.clone(); this.to = to.clone(); this.pos.copy(from); this.mode = 'arc'; this.t = 0; const d = from.distanceTo(to); this.arcT = .75 + d * .045; this.arcH = 1.3 + d * .16 + (this.boss ? 2 : 0); this.yaw = Math.atan2(-(to.z - from.z), to.x - from.x); }
@@ -32,15 +32,19 @@ export class Creature {
     this.squishV += 9 * power; this.slaps++; this.f.hit(Math.min(1.6, .6 + power * .5)); this.sfx('slap'); this.sfx('squelch', { vol: .7 }); if (Math.random() < .35) this.sfx('boing', { vol: .5 }); if (dir && !this.boss) this.pushV.addScaledVector(dir, Math.min(2.2, power * 1.1)); this.G.fx.burst(this.center(), [.5, .55, .5], 8, 2, .04); return true;
   }
   center(out = new V()) { return out.copy(this.pos).setY(this.pos.y + this.y + Math.min(1.1, this.size * .28)); }
-  hurt(n) { if (!this.boss || !this.alive || this.mode === 'dying') return; if (this.mode === 'stuck') n *= 2; this.hp -= n; this.squishV += 5; this.f.events.push(); this.sfx('ow', { vol: .8 }); if (this.hp <= 0) { this.mode = 'dying'; this.t = 0; this.sfx('die', { vol: 1.4 }); this.G.onBossDown(this); } }
+  // small ones: hit it until it stops. eyes roll up, it goes limp, then it can go in the bag
+  whack(n, dir) { if (this.dead || !this.alive || this.mode === 'arc') return; this.slap(Math.min(1.3, .35 + n * .25), this.mode === 'held' ? null : dir); this.hp -= n; if (this.hp <= 0) { this.dead = true; this.hp = 0; this.sfx('die', { vol: 1.1 }); this.G.fx.burst(this.center(), [.75, .2, .2], 10, 1.6, .035); if (this.mode !== 'held') { this.mode = 'dead'; this.falling = this.y > .02; this.vfall = 1.4; } this.G.onFishDead?.(this); } }
+  hurt(n) { if (!this.boss) return this.whack(n); if (!this.boss || !this.alive || this.mode === 'dying') return; if (this.mode === 'stuck') n *= 2; this.hp -= n; this.squishV += 5; this.f.events.push(); this.sfx('ow', { vol: .8 }); if (this.hp <= 0) { this.mode = 'dying'; this.t = 0; this.sfx('die', { vol: 1.4 }); this.G.onBossDown(this); } }
   hold(hand) { this.mode = 'held'; this.hand = hand; this.f.held = true; this.f.go('squirm', .5); this.y = 0; this.sfx('squelch'); }
-  drop(vel) { this.mode = 'land'; this.f.held = false; this.pos.setFromMatrixPosition(this.root.matrixWorld); this.vfall = vel.y; this.pushV.set(vel.x, 0, vel.z); this.y = Math.max(0, this.pos.y - ground(this.pos.x, this.pos.z)); this.pos.y -= this.y; this.falling = true; this.f.go('rest', .5); }
+  drop(vel) { this.mode = this.dead ? 'dead' : 'land'; this.f.held = false; this.pos.setFromMatrixPosition(this.root.matrixWorld); this.vfall = vel.y; this.pushV.set(vel.x, 0, vel.z); this.y = Math.max(0, this.pos.y - ground(this.pos.x, this.pos.z)); this.pos.y -= this.y; this.falling = true; this.f.go('rest', .5); }
   update(dt) {
     this.t += dt; if (this.remote) return this.puppet(dt);
     const f = this.f, G = this.G, fish = this.body === 'fish'; let speed = 0, target = null;
     if (this.mode === 'arc') {
       const k = Math.min(1, this.t / this.arcT); this.pos.lerpVectors(this.from, this.to, k); this.y = 4 * this.arcH * k * (1 - k); f.bend = Math.sin(this.t * 13) * .55; f.mouth = .9; f.waveT += dt * 12; f.wave = .06;
       if (k >= 1) { this.y = 0; this.pos.y = ground(this.pos.x, this.pos.z); this.mode = this.boss ? 'chase' : 'land'; this.t = 0; f.amp = .7; f.go('wobble', .8 * f.slow); this.sfx('flop', { vol: 1.3 }); this.sfx('squelch'); this.squishV += this.boss ? 5 : 7; G.fx.burst(this.pos, [.45, .4, .3], this.boss ? 26 : 9, this.boss ? 4 : 1.6, this.boss ? .16 : .05); if (this.boss) { this.sfx('roar', { vol: 1.3 }); G.shake?.(this.pos); } }
+    } else if (this.dead) { const k = Math.min(1, dt * 5); f.bend += (.12 - f.bend) * k; f.mouth += (.75 - f.mouth) * k; f.wave = f.gill = f.swell = 0; f.tilt *= 1 - k;
+      if (this.mode !== 'held') { if (this.falling) { this.vfall -= 9.8 * dt; this.y += this.vfall * dt; if (this.y <= 0) { this.y = 0; this.falling = false; this.sfx('flop'); this.squishV += 6; } } this.pos.x += this.pushV.x * dt; this.pos.z += this.pushV.z * dt; this.pushV.multiplyScalar(Math.exp(-dt * 6)); const g = Math.max(-.06, ground(this.pos.x, this.pos.z)); this.pos.y += (g - this.pos.y) * Math.min(1, dt * 14); } this.pose(dt, f.bend, f.mouth, 0, 0, f.tilt, 0, 0); for (const e of this.eyes) e.look = (e.look || new V()).set(this.pos.x, this.pos.y + 60, this.pos.z); return;
     } else if (this.mode === 'held') { f.update(dt); }
     else if (this.mode === 'dying') { f.update(dt); if (this.t > 2.2) { this.alive = false; G.fx.burst(this.center(), [.8, .7, .4], 30, 5, .15); } }
     else {
@@ -76,11 +80,11 @@ export class Creature {
       roll.rotation.set(Math.sin(L) * (b === 'scuttle' ? .07 : .03), a, Math.sin(L * 1.5) * (b === 'crawl' ? .06 : .03)); roll.position.y = held ? 0 : Math.abs(Math.sin(L)) * .035 * this.size; const br = 1 + swell * 1.4; roll.scale.set(b === 'crawl' ? 1 + .10 * Math.sin(L * 1.5) : 1, br - (b === 'crawl' ? .08 * Math.sin(L * 1.5) : 0), 1); if (this.mode === 'stuck') roll.rotation.z += Math.sin(this.t * 17) * .05;
     }
     if (this.mode === 'dying') { const k = Math.min(1, this.t / 2.2); this.roll.rotation.z += k * .5; root.scale.multiplyScalar(1 - k * k * .85); }
-    if (this.bar) { this.bar.position.set(this.pos.x, this.pos.y + this.y + this.size * .5 + 1.1, this.pos.z); this.bar.lookAt(this.G.head); this.barF.scale.x = Math.max(.001, this.hp / this.maxhp); this.bar.visible = this.mode !== 'arc'; }
+    if (this.bar) { this.bar.position.set(this.pos.x, this.pos.y + this.y + (this.boss ? this.size * .5 + 1.1 : .42), this.pos.z); this.bar.lookAt(this.G.head); this.barF.scale.x = Math.max(.001, this.hp / this.maxhp); this.bar.visible = this.mode !== 'arc' && this.hp > 0 && (this.boss || this.hp < this.maxhp); }
   }
   // ---- multiplayer copies ----
-  pack() { const r = v => Math.round(v * 100) / 100; return [this.id, this.kind, r(this.pos.x), r(this.pos.y), r(this.pos.z), r(this.y), r(this.yaw), r(this.vis.bend), r(this.vis.mouth), r(this.vis.tilt), this.boss ? r(this.hp) : 0, this.mode, this.f.side]; }
-  unpack(a) { this.net = { x: a[2], y: a[3], z: a[4], h: a[5], yaw: a[6], bend: a[7], mouth: a[8], tilt: a[9], held: a[11] === 'held' }; this.hp = a[10]; this.f.side = a[12] < 0 ? -1 : 1; if (this.mode !== a[11]) { this.mode = a[11]; this.t = 0; } if (!this.seen) { this.pos.set(a[2], a[3], a[4]); this.yaw = a[6]; this.seen = true; } this.age = 0; }
+  pack() { const r = v => Math.round(v * 100) / 100; return [this.id, this.kind, r(this.pos.x), r(this.pos.y), r(this.pos.z), r(this.y), r(this.yaw), r(this.vis.bend), r(this.vis.mouth), r(this.vis.tilt), r(this.hp), this.mode, this.f.side]; }
+  unpack(a) { this.net = { x: a[2], y: a[3], z: a[4], h: a[5], yaw: a[6], bend: a[7], mouth: a[8], tilt: a[9], held: a[11] === 'held' }; this.hp = a[10]; this.dead = !this.boss && this.hp <= 0; this.f.side = a[12] < 0 ? -1 : 1; if (this.mode !== a[11]) { this.mode = a[11]; this.t = 0; } if (!this.seen) { this.pos.set(a[2], a[3], a[4]); this.yaw = a[6]; this.seen = true; } this.age = 0; }
   puppet(dt) { const n = this.net; if (!n) return; this.age += dt; const k = Math.min(1, dt * 11); this.pos.x += (n.x - this.pos.x) * k; this.pos.y += (n.y - this.pos.y) * k; this.pos.z += (n.z - this.pos.z) * k; this.y += (n.h - this.y) * k; this.face(n.yaw, k); const v = this.vis; if (this.arcT === undefined) this.arcT = 1.1; this.legs += dt * (this.mode === 'chase' ? 6 : 2); this.pose(dt, v.bend + (n.bend - v.bend) * k, v.mouth + (n.mouth - v.mouth) * k, 0, .02, v.tilt + (n.tilt - v.tilt) * k, .015, this.t * 5); if (this.age > 1.6) this.alive = false; }
   dispose() { this.G.scene.remove(this.root); if (this.bar) this.G.scene.remove(this.bar); this.G.eyes.remove(this.eyes); if (this.mats) for (const k in this.mats) this.mats[k].dispose(); this.alive = false; }
 }

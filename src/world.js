@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ISLANDS } from './data.js';
 import { local, noise, DOCKS, FLATS, OPEN, SHOPS, spawnPoint, K } from './terrain.js';
+import { tables } from './shop.js';
 import { load, spawn, parts, marks, MAT, U } from './assets.js';
 import { rng } from './flop.js';
 const C = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
@@ -49,8 +50,8 @@ export class World {
   }
   async island(i) {
     const s = ISLANDS[i], G = new THREE.Group(); G.i = i; G.grins = []; G.used = []; G.position.set(s.x, 0, s.z); G.add(this.ground(i)); this.scene.add(G); this.islands[i] = G; const r = rng(40 + i), F = FLATS[i];
-    const pick = (n, lo, hi, smin, smax, clear = 1.2) => { const o = []; let t = 0; while (o.length < n && t++ < 900) { const a = r() * 6.283, d = Math.sqrt(r()) * s.r * 1.05, x = Math.cos(a) * d, z = Math.sin(a) * d, h = local(i, x, z); if (h < lo || h > hi || F.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * .95 + clear) || o.some(q => Math.hypot(x - q[0], z - q[1]) < 3.2)) continue; const D = DOCKS[i]; if (Math.hypot(x + s.x - D.x, z + s.z - D.z) < 6) continue; o.push([x, z, smin + r() * (smax - smin), r() * 6.283]); } return o; };
-    const names = [['palm', 'rock', 'crate', 'lighthouse', 'plane', 'shop', 'dock', 'grin'], ['wreck', 'crate', 'rock', 'dock', 'grin'], ['deadtree', 'outhouse', 'rock', 'dock', 'grin'], ['ice', 'bigfridge', 'crate', 'dock', 'grin'], ['toilet', 'rock', 'deadtree', 'dock', 'grin']][i]; await Promise.all([...names, 'shop'].map(load));
+    const pick = (n, lo, hi, smin, smax, clear = 1.2) => { const o = []; let t = 0; while (o.length < n && t++ < 900) { const a = r() * 6.283, d = Math.sqrt(r()) * s.r * 1.05, x = Math.cos(a) * d, z = Math.sin(a) * d, h = local(i, x, z); if (h < lo || h > hi || F.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * .95 + clear) || o.some(q => Math.hypot(x - q[0], z - q[1]) < 3.2)) continue; const q = SHOPS[i]; if (tables(i).some(t => Math.hypot(x + s.x - t.x, z + s.z - t.z) < 2.2) || Math.hypot(x - q.lx - Math.sin(q.yaw) * 2.8, z - q.lz - Math.cos(q.yaw) * 2.8) < 4.3) continue; const D = DOCKS[i]; if (Math.hypot(x + s.x - D.x, z + s.z - D.z) < 6) continue; o.push([x, z, smin + r() * (smax - smin), r() * 6.283]); } return o; };
+    const TB = tables(i).map(t => [t.x - s.x, t.z - s.z]), names = [['palm', 'rock', 'crate', 'lighthouse', 'plane', 'shop', 'dock', 'grin'], ['wreck', 'crate', 'rock', 'dock', 'grin'], ['deadtree', 'outhouse', 'rock', 'dock', 'grin'], ['ice', 'bigfridge', 'crate', 'dock', 'grin'], ['toilet', 'rock', 'deadtree', 'dock', 'grin']][i]; await Promise.all([...names, 'shop'].map(load));
     const put = (name, x, y, z, a, sc = 1, rx = 0, rz = 0) => { const m = spawn(name); m.root.position.set(x, y, z); m.root.rotation.set(rx, a, rz, 'YXZ'); m.root.scale.setScalar(sc); G.add(m.root); return m; };
     const D = DOCKS[i]; put('dock', D.x - s.x, 0, D.z - s.z, -D.a);
     const Q = SHOPS[i]; put('shop', Q.lx, local(i, Q.lx, Q.lz) - .02, Q.lz, Q.yaw);
@@ -70,7 +71,7 @@ export class World {
       [['reeds', 30, .8, 1.5], ['mushroom', 13, .7, 1.7, 6], ['bush', 8, .7, 1.3, 4], ['grass', 16, .7, 1.2], ['boxes', 2, .8, 1, 2], ['tyres', 3, .8, 1.1], ['sign', 1, 1, 1]],
       [['ice', 9, .22, .5, 3], ['peas', 15, .8, 1.6], ['barrel', 5, .8, 1.1, 3], ['boxes', 5, .9, 1.3, 3], ['bones', 6, .8, 1.5], ['sign', 1, 1, 1]],
       [['looroll', 18, 1.1, 2.4], ['barrel', 6, .8, 1.2, 3], ['grass', 20, .6, 1.2], ['bush', 8, .7, 1.2, 3], ['boxes', 8, .9, 1.3, 4], ['bones', 5, .8, 1.4], ['sign', 1, 1, 1]]][i], sp = spawnPoint(i);
-    const keep = [...PEOPLE_AT[i], [sp.x - s.x, sp.z - s.z, 1.6], [Q.lx, Q.lz, 2.6], [Q.lx + Math.sin(Q.yaw) * 2.6, Q.lz + Math.cos(Q.yaw) * 2.6, 2], [D.x - s.x, D.z - s.z, 5]]; await Promise.all([...C.map(c => c[0]), 'campfire'].map(load));
+    const keep = [...PEOPLE_AT[i], ...TB.map(t => [...t, 1.5]), [sp.x - s.x, sp.z - s.z, 2.6], [Q.lx, Q.lz, 2.6], [Q.lx + Math.sin(Q.yaw) * 2.8, Q.lz + Math.cos(Q.yaw) * 2.8, 4.1], [D.x - s.x, D.z - s.z, 5]]; await Promise.all([...C.map(c => c[0]), 'campfire'].map(load));
     const free = (n, lo, hi, gap) => { const o = []; let t = 0; while (o.length < n && t++ < 1500) { const a = r() * 6.283, d = Math.sqrt(r()) * s.r, x = Math.cos(a) * d, z = Math.sin(a) * d, h = local(i, x, z); if (h < .22 || Math.abs(local(i, x + .5, z) - h) > .6 || Math.abs(local(i, x, z + .5) - h) > .6 || keep.some(q => Math.hypot(x - q[0], z - q[1]) < q[2]) || G.used.concat(o).some(q => Math.hypot(x - q[0], z - q[1]) < gap)) continue; o.push([x, z, lo + r() * (hi - lo), r() * 6.283]); } return o; };
     const camp = free(1, 1, 1, 3.2); if (camp[0]) { const [x, z] = camp[0], m = put('campfire', x, local(i, x, z) - .03, z, r() * 6.283); G.used.push(camp[0]); if (i !== 3) this.fires.push({ node: m.root, p: marks('campfire').fire.p, s: .42 }); } // the one on Freezer Burn has gone out
     for (const [name, n, lo, hi, faces = 99] of C) this.scatter(G, name, free(Math.ceil(n * .8), lo, hi, name === 'grass' || name === 'reeds' || name === 'peas' ? 1 : 1.7), 'eye_p', faces);

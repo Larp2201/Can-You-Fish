@@ -6,15 +6,22 @@ import { ground, fromBoat, islandAt } from './terrain.js';
 const V = THREE.Vector3, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ease = t => t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
 export class Person {
   constructor(G, id, isl, lx, lz, face = 0) { this.G = G; this.id = id; this.isl = isl; const s = ISLANDS[isl]; this.home = new V(s.x + lx, 0, s.z + lz); this.pos = this.home.clone(); this.pos.y = ground(this.pos.x, this.pos.z) || 1; this.yaw = this.face = face; this.t = Math.random() * 9; this.headYaw = 0; this.look = 0; load(id).then(() => this.build()); }
-  build() { const m = spawn(this.id); this.m = m; this.root = m.root; this.G.scene.add(this.root); this.head = m.n.head; this.headY = this.head.position.y; this.eyes = this.G.eyes.pair(m.n, 'eye', { max: 1.25, kind: this.id === 'bigpig' ? 'dark' : 'white', lid: { pam: 0x7a5440, gary: 0x9a6650, brian: 0xa07a5c, bigpig: 0x3a4048 }[this.id] || 0xc09078 }); if (this.id === 'bigpig') { this.eyes.forEach((e, i) => e.forward.set(i ? .85 : -.85, .1, .5).normalize()); } this.built?.(); }
+  build() { const m = spawn(this.id); this.m = m; this.root = m.root; this.root.rotation.order = 'YXZ'; this.G.scene.add(this.root); this.head = m.n.head; this.headY = this.head.position.y; this.eyes = this.G.eyes.pair(m.n, 'eye', { max: 1.25, kind: this.id === 'bigpig' ? 'dark' : 'white', lid: { pam: 0x7a5440, gary: 0x9a6650, brian: 0xa07a5c, bigpig: 0x3a4048 }[this.id] || 0xc09078 }); if (this.id === 'bigpig') { this.eyes.forEach((e, i) => e.forward.set(i ? .85 : -.85, .1, .5).normalize()); } this.built?.(); }
   mouthPos(o = new V()) { return o.set(this.pos.x, this.pos.y + (this.headY || 1.3) + .02, this.pos.z); }
+  // slapped: twangs like a ruler on the edge of a desk. feet stay put, the head goes everywhere
+  slap(dx, dz, power = 1) { if (this.busy) return; const l = Math.hypot(dx, dz) || 1, c = Math.cos(this.yaw), s = Math.sin(this.yaw); dx /= l; dz /= l; this.wob = { t: 0, n: 0, a: power, z: -(dx * c - dz * s), x: dx * s + dz * c }; }
+  twang(dt) {
+    const w = this.wob, r = this.root.rotation; r.x = r.z = 0; if (!w) return; w.t += dt; const env = w.a * Math.exp(-w.t * .75), ph = w.t * (23 + w.t * 1.6), a = Math.sin(ph) * env, b = Math.sin(ph - .7) * env; r.x = w.x * a * .62; r.z = w.z * a * .62; this.head.rotation.x += w.x * b * .85; this.head.rotation.z += w.z * b * .85;
+    const n = Math.floor(ph / Math.PI); if (n !== w.n) { w.n = n; this.G.sound.play('thud', this.mouthPos(), { vol: .9 * env, rate: 2 + w.t * .25, vary: .02 }); } if (env < .015) this.wob = null;
+  }
   get dist() { const h = this.G.head; return Math.hypot(h.x - this.pos.x, h.z - this.pos.z); }
   lines() { return TALK[this.id][this.set = talkSet(this.G.state, this.id)]; }
   talk() { this.G.talk.say(this.id, PEOPLE[this.id], this.lines(), this.mouthPos(), () => this.G.act({ type: 'talk', who: this.id })); this.G.speaker = this; }
   update(dt) {
     if (!this.m) return; this.t += dt; const far = this.dist; this.root.visible = far < 85 && this.G.open(this.isl); if (!this.root.visible) return; const h = this.G.head, want = Math.atan2(h.x - this.pos.x, h.z - this.pos.z), near = far < 14;
-    if (!this.running) { this.pos.y = ground(this.home.x, this.home.z); if (near && this.id !== 'deborah') this.yaw += cl(wrap(want - this.yaw), -1, 1) * Math.min(1, dt * .9); this.headYaw += (cl(wrap((near ? want : this.face) - this.yaw), -1, 1) - this.headYaw) * Math.min(1, dt * 5); }
+    if (!this.running) { this.pos.y = ground(this.home.x, this.home.z); if (this.busy) this.yaw += cl(wrap(want + 1.25 - this.yaw), -1, 1) * Math.min(1, dt * 3) * (this.lockYaw ? 0 : 1); else if (near && this.id !== 'deborah') this.yaw += cl(wrap(want - this.yaw), -1, 1) * Math.min(1, dt * .9); this.headYaw += (cl(wrap((near ? want : this.face) - this.yaw), -1, 1) - this.headYaw) * Math.min(1, dt * 5); }
     const sp = this.G.talk.speaking && this.G.speaker === this; this.root.position.copy(this.pos); this.root.rotation.y = this.yaw; const b = Math.sin(this.t * 1.6); this.head.rotation.y = this.headYaw; this.head.rotation.z = Math.sin(this.t * .7) * .05 + (sp ? Math.sin(this.t * 23) * .035 : 0); this.head.rotation.x = -cl((h.y - this.pos.y - this.headY) / Math.max(1, far) * .6, -.35, .35) + (sp ? Math.sin(this.t * 19) * .05 : 0); this.head.position.y = this.headY + b * .007 + (sp ? Math.abs(Math.sin(this.t * 15)) * .018 : 0); this.root.scale.set(1 + b * .006, 1 - b * .004, 1 + b * .008);
+    this.twang(dt);
     if (this.id === 'fumes' && Math.random() < dt * .05 && far < 12 && !this.G.talk.busy) this.G.sound.play('cough', this.mouthPos()); this.extra?.(dt);
   }
 }
@@ -37,21 +44,22 @@ export class Pigeon {
   leave() { this.mode = 'fly'; this.t = 0; this.next = 14 + Math.random() * 14; this.vel.set(Math.cos(this.yaw), 4, -Math.sin(this.yaw)); this.curse(false); this.G.sound.play('swish', this.pos, { vol: .5 }); }
   // the fist bump. flies over, STOPS flapping, does not fall, grows an arm.
   bump(pig) { this.pig = pig; this.mode = 'pig'; this.t = 0; this.stage = 0; const d = new V(Math.sin(pig.yaw), 0, Math.cos(pig.yaw)); if (this.pos.distanceTo(pig.pos) > 14) this.pos.copy(pig.pos).addScaledVector(d, 6).add(new V(3, 5, 0)); this.curse(false); }
-  script(dt) {
-    const p = this.pig, c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = (x, y, z) => new V(p.pos.x + x * c + z * s, p.pos.y + y, p.pos.z - x * s + z * c), spot = at(.22, .82, .80), arm = this.c.n.arm, want = -p.yaw + Math.PI / 2 + Math.PI;
-    if (this.stage === 0) { const l = this.steer(spot, dt, Math.max(.6, Math.min(6, this.pos.distanceTo(spot) * 2)), 5); if (l < .07 || this.t > 5) { this.stage = 1; this.t = 0; this.curse(true); this.G.sound.play('coo', this.pos); } return 1; }
-    this.pos.lerp(spot, Math.min(1, dt * 8)); this.yaw += wrap(want - this.yaw) * Math.min(1, dt * 8);
-    if (this.stage === 1) { if (this.t > .9) { this.stage = 2; this.t = 0; this.G.sound.play('whistleup', this.pos, { vol: .7 }); } return 0; }             // wings: off. gravity: also off.
-    if (this.stage === 2) { const k = cl(this.t / .7, 0, 1); arm.scale.setScalar(Math.max(.001, k * (1 + .35 * Math.sin(k * 9) * (1 - k)))); p.bump = cl((this.t - .5) / .5, 0, 1); if (this.t > 1.05) { this.stage = 3; this.t = 0; this.G.sound.play('slap', this.pos, { vol: 1.2 }); this.G.fx.burst(at(.2, .85, .5), [1, .85, .3], 16, 1.6, .05); p.say(); } return 0; }
-    if (this.stage === 3) { p.bump = 1; if (this.t > 1.6) { this.stage = 4; this.t = 0; } return 0; }
-    if (this.stage === 4) { const k = cl(1 - this.t / .4, 0, 1); arm.scale.setScalar(Math.max(.001, k)); p.bump = k; if (k <= 0) { p.bump = 0; p.busy = false; this.leave(); } return 0; } return 1;
+  script(dt) { // numbers measured off the two models, so the knuckles really do meet
+    const p = this.pig, c = Math.cos(p.yaw), s = Math.sin(p.yaw), at = (x, y, z) => new V(p.pos.x + x * c + z * s, p.pos.y + y, p.pos.z - x * s + z * c), arm = this.c.n.arm, want = p.yaw + Math.PI / 2, near = .722, spot = back => at(.10, .81, near + back);
+    if (this.stage === 0) { const to = spot(.3), l = this.steer(to, dt, Math.max(.6, Math.min(6, this.pos.distanceTo(to) * 2)), 5); if (l < .09 || this.t > 5) { this.stage = 1; this.t = 0; p.lockYaw = true; this.curse(true); this.G.sound.play('coo', this.pos); } return 1; }
+    this.yaw += wrap(want - this.yaw) * Math.min(1, dt * 10); const go = (b, k = 9) => this.pos.lerp(spot(b), Math.min(1, dt * k));
+    if (this.stage === 1) { go(.3); if (this.t > .9) { this.stage = 2; this.t = 0; this.G.sound.play('whistleup', this.pos, { vol: .7 }); } return 0; }   // wings: off. gravity: also off.
+    if (this.stage === 2) { const k = cl(this.t / .7, 0, 1); go(.3 + .1 * k); arm.scale.setScalar(Math.max(.001, k * (1 + .35 * Math.sin(k * 9) * (1 - k)))); p.bump = ease(cl((this.t - .35) / .5, 0, 1)); p.punch = -.09 * cl((this.t - .7) / .3, 0, 1); if (this.t > 1.15) { this.stage = 3; this.t = 0; this.from = this.pos.clone(); arm.scale.setScalar(1); } return 0; }
+    if (this.stage === 3) { const k = cl(this.t / .13, 0, 1); this.pos.lerpVectors(this.from, spot(0), k * k); this.yaw = want; p.bump = 1; p.punch = -.09 * (1 - k * k); if (k >= 1) { this.stage = 4; this.t = 0; const f = at(.163, 1.0, .425); this.hit = f; this.G.sound.play('slap', f, { vol: 1.4 }); this.G.sound.play('thud', f, { vol: 1 }); this.G.fx.burst(f, [1, .85, .3], 22, 2.2, .05); this.G.buzz(.6, 90); p.say(); } return 0; }   // BUMP
+    if (this.stage === 4) { this.pos.copy(spot(0)); this.yaw = want; p.bump = 1; p.punch = 0; if (this.t > 1.1) { this.stage = 5; this.t = 0; } return 0; }                    // knuckles stay together for a manly second
+    const k = cl(1 - this.t / .5, 0, 1); go(.35, 5); arm.scale.setScalar(Math.max(.001, k)); p.bump = k; if (k <= 0) { p.bump = 0; p.busy = p.lockYaw = false; this.leave(); } return 0;
   }
 }
 export class BigPig extends Person {
   built() { this.arm = this.m.n.arm; this.tip = this.m.n.frytip; this.bump = 0; }
   talk() { if (this.busy) return; const q = this.G.pigeons.reduce((a, b) => a.pos.distanceTo(this.pos) < b.pos.distanceTo(this.pos) ? a : b); this.busy = true; this.G.speaker = this; q.bump(this); }
-  say() { const G = this.G, l = TALK.bigpig.any[0], rest = G.state.met.bigpig ? TALK.bigpig.again : TALK.bigpig.any.slice(1); G.speaker = this; G.talk.say('bigpig', 'BIG PIG', [l, ...rest], this.mouthPos(), () => G.act({ type: 'talk', who: 'bigpig' })); }
-  extra(dt) { this.arm.rotation.x = -this.bump * .62; if (this.dist < 30) { this.sm = (this.sm || 0) - dt; if (this.sm < 0) { this.sm = .13; const p = this.tip.getWorldPosition(new V()); this.G.fx.add(p.x, p.y, p.z, .04, .22, .03, 2.2, .035, .62, .60, .56, .5, .09); } } }
+  say() { const G = this.G, l = TALK.bigpig.any[0], rest = G.state.met.bigpig ? TALK.bigpig.again : TALK.bigpig.any.slice(1); G.speaker = this; G.talk.say('bigpig', 'BIG PIGE', [l, ...rest], this.mouthPos(), () => G.act({ type: 'talk', who: 'bigpig' })); }
+  extra(dt) { this.arm.rotation.x = -this.bump * .62; this.arm.position.z = this.punch || 0; if (this.dist < 30) { this.sm = (this.sm || 0) - dt; if (this.sm < 0) { this.sm = .13; const p = this.tip.getWorldPosition(new V()); this.G.fx.add(p.x, p.y, p.z, .04, .22, .03, 2.2, .035, .62, .60, .56, .5, .09); } } }
 }
 // ---------- Brian. big hat. one ear. ----------
 export class Brian extends Person {
@@ -84,7 +92,7 @@ export class Brain {
 }
 // ---------- the Krunken ----------
 export class Krunken {
-  constructor(G) { this.G = G; this.mode = 'off'; this.shots = []; this.done = true; load('krunken').then(() => { const m = this.m = spawn('krunken'); G.scene.add(m.root); m.root.visible = false; G.eyes.pair(m.n, 'eye', { forward: new V(1, 0, 0), lid: 0x5a2a78 }); const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#111'; g.font = '46px "Comic Sans MS", cursive'; g.save(); g.rotate(-.03); g.fillText('KRUNKEN', 14, 50); g.restore(); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .46), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); s.position.set(.05, 0, 0); s.rotation.set(0, Math.PI / 2, 0); m.n.sign.add(s); }); this.ball = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.28, 0), new THREE.MeshLambertMaterial({ color: 0x8a55b0 }), 6); this.ball.frustumCulled = false; this.ball.count = 0; G.scene.add(this.ball); }
+  constructor(G) { this.G = G; this.mode = 'off'; this.shots = []; this.done = true; load('krunken').then(() => { const m = this.m = spawn('krunken'); G.scene.add(m.root); m.root.visible = false; G.eyes.pair(m.n, 'eye', { forward: new V(1, 0, 0), lid: 0x5a2a78 }); const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#f3f0e6'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#111'; g.font = 'bold 44px Arial, Roboto, sans-serif'; g.save(); g.rotate(-.03); g.fillText('KRUNKEN', 14, 50); g.restore(); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .46), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); s.position.set(.05, 0, 0); s.rotation.set(0, Math.PI / 2, 0); m.n.sign.add(s); }); this.ball = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.28, 0), new THREE.MeshLambertMaterial({ color: 0x8a55b0 }), 6); this.ball.frustumCulled = false; this.ball.count = 0; G.scene.add(this.ball); }
   spawn() { if (!this.m) return; this.mode = 'up'; this.t = 0; this.fired = 0; this.next = 2.6; this.m.root.visible = true; this.G.sound.play('thunder', null, { vol: .5 }); this.G.sound.play('bubble', null); this.hits = 0; this.n = 0; }
   get pos() { return this.m.root.position; } get up() { return this.mode === 'fight'; }
   hurt() { if (this.mode !== 'fight') return; this.hits++; this.G.sound.play('ow', this.pos, { vol: 1.6, rate: .8, ref: 8 }); if (this.hits === 1) this.say(KRUNKEN.ow[0]); if (this.hits >= 5) this.bye(); }

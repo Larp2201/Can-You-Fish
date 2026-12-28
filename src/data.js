@@ -56,7 +56,7 @@ export const ISLANDS = [
   { name: 'Mount Flush',     sub: 'Please jiggle the handle',       x: -525, z: 145,  r: 27, npc: [] },
 ];
 export const PEOPLE = {
-  fumes: 'UNCLE FUMES', deborah: 'DEBORAH', gary: 'GARY', pam: 'COUNCILLOR PAM', keith: 'KEITH', bigpig: 'BIG PIG', brian: 'BRIAN', krunken: 'THE KRUNKEN',
+  fumes: 'UNCLE FUMES', deborah: 'DEBORAH', gary: 'GARY', pam: 'COUNCILLOR PAM', keith: 'KEITH', bigpig: 'BIG PIGE', brian: 'BRIAN', krunken: 'THE KRUNKEN',
 };
 export const INTRO = [
   ['You were kidnapped in Chajakenaionmenklanistan.\nNobody has told you why.'],
@@ -66,14 +66,14 @@ export const INTRO = [
 // Quest n shows until its goal is met. talk: who gives it. say: what they say when it starts.
 export const QUESTS = [
   { id: 'wake',    title: 'Talk to Uncle Fumes',            hint: 'He is the one grinning at you.', goal: { talk: 'fumes' } },
-  { id: 'first',   title: 'Catch literally anything',       hint: 'Stand near the water. Swing the rod. Wait. Yank.', goal: { catch: 1 } },
-  { id: 'sell',    title: 'Sell it to Deborah',             hint: 'The shop with the tin roof.', goal: { sell: 1 } },
-  { id: 'pig',     title: 'Meet Big Pig',                   hint: 'He is not a pig. Do not bring it up.', goal: { talk: 'bigpig' } },
+  { id: 'first',   title: 'Catch literally anything',       hint: 'Grab the rod out of the sand. Cast, wait, yank, reel. Then hit it until it stops moving.', goal: { catch: 1 } },
+  { id: 'sell',    title: 'Sell it to Deborah',             hint: 'The shop with the tin roof. Everything on the tables is for sale: pick it up and it is yours.', goal: { sell: 1 } },
+  { id: 'pig',     title: 'Meet Big Pige',                   hint: 'It is short for pigeon. Do not bring it up.', goal: { talk: 'bigpig' } },
   { id: 'kevin',   title: 'Beat BIG KEVIN',                 hint: "Menu: put the Sandwich on your hook. Then slap him. Or buy a baguette.", goal: { boss: 'bigkevin' }, give: { sandwich: 1 } },
   { id: 'crab',    title: 'Beat CRABRAHAM',                 hint: 'Boat to Rust Bucket Bay. Speak to Gary about the bait.', goal: { boss: 'crabraham' } },
-  { id: 'susan',   title: 'Beat MOIST SUSAN',               hint: 'Boat to Soggy Bottom. Bring a Dry Towel.', goal: { boss: 'moistsusan' } },
-  { id: 'dentist', title: 'Beat THE DENTIST',               hint: 'Boat to Freezer Burn. Bring One Hard Toffee.', goal: { boss: 'dentist' } },
-  { id: 'kraken',  title: 'Beat AUNTIE KRAKEN',             hint: 'Mount Flush. Bring a Late Birthday Card.', goal: { boss: 'auntiekraken' } },
+  { id: 'susan',   title: 'Beat MOIST SUSAN',               hint: 'Boat to Soggy Bottom. Buy a Dry Towel off the table there.', goal: { boss: 'moistsusan' } },
+  { id: 'dentist', title: 'Beat THE DENTIST',               hint: 'Boat to Freezer Burn. Buy One Hard Toffee off the table there.', goal: { boss: 'dentist' } },
+  { id: 'kraken',  title: 'Beat AUNTIE KRAKEN',             hint: 'Mount Flush. Buy a Late Birthday Card off the table there.', goal: { boss: 'auntiekraken' } },
   { id: 'home',    title: 'Take the plane bits to Fumes',   hint: 'You can finally leave.', goal: { talk: 'fumes' } },
 ];
 // talk[npc][quest id or 'any'] -> lines
@@ -82,7 +82,7 @@ export const TALK = {
     wake: ["Oh good, you're awake. Or you're twitching. Either way, morning!", 'So, small issue. The plane is in the lighthouse. And it is on fire. It has been on fire for a while.', 'I need you to fish. I pay in bottle caps. Bottle caps are money here. I decided that.', 'Here is a rod. Swing it, wait for a nibble, then yank it like it owes you money.'],
     first: ['Water is the wet bit. Fish are in the wet bit.'],
     sell: ['Lovely. Horrible. Take it to Deborah before it learns your name.'],
-    pig: ['Go and see Big Pig. He knows things. Mostly about chips.'],
+    pig: ['Go and see Big Pige. He knows things. Mostly about chips.'],
     kevin: ['Big Kevin ate our steering wheel. Use the sandwich. His ex wife made it. He cannot resist.'],
     crab: ['One wheel down! A crab called Crabraham has the good wing. He is on Rust Bucket Bay.'],
     susan: ['Moist Susan has a seatbelt. Just the one. We will share.'],

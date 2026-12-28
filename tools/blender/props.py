@@ -256,6 +256,27 @@ def clutter():
     go('sign', P, .4)
     reset(); random.seed(11); P = [ball((.10, .09, .07), (math.cos(TAU*i/9)*.46, math.sin(TAU*i/9)*.46, .04), sub=1, col=(.38, .36, .34), mat='prop', smooth=False) for i in range(9)]+[cyl(.055, .75, (0, 0, .16), (1.15, 0, TAU*i/4), n=6, col=(.12, .09, .07)) for i in range(4)]+[tube([(-.1, .75, .13), (.0, 1.3, .13)], .13, n=8, col=wood((.40, .28, .18), 2), mat='prop')]; go('campfire', P, .4, [('fire', (0, 0, .25), 1)])
     reset(); random.seed(12); bn = (.86, .82, .70); P = [tube([(-.75, 0, .10), (0, .05, .14), (.62, 0, .12)], .028, n=5, col=bn, mat='prop'), ball((.20, .15, .15), (.80, 0, .15), sub=2, col=bn, mat='prop')]+[tube([(x, 0, .13), (x-.10, q*.16, .20), (x-.16, q*.30*(1-abs(x)*.7), .03)], .015, n=4, col=bn, mat='prop') for x in (-.45, -.25, -.05, .15, .35) for q in (-1, 1)]+[box((.03, .34, .20), (-.80, 0, .13), (.4, 0, 0), col=bn)]; go('bones', P, .2)
+def goods():
+    """things on Deborah's tables. about hand sized, sitting on z=0"""
+    def go(n, P): reset(); build('g_'+n, [('body', P, (0, 0, 0))], .06)
+    reset(); random.seed(1); br = (.80, .58, .32); go('table', [box((1.30, .52, .05), (0, 0, .80), cuts=1, col=wood((.52, .36, .22))), box((1.24, .46, .04), (0, 0, .30), col=wood((.40, .28, .18)))]+[box((.07, .07, .80), (x, y, .40), col=wood((.42, .29, .18), 2)) for x in (-.58, .58) for y in (-.20, .20)])
+    go('sandwich', [box((.18, .16, .035), (0, 0, .025), bevel=.012, col=br), box((.19, .17, .012), (.004, 0, .050), (0, .06, 0), col=(.86, .45, .42)), box((.195, .165, .010), (-.004, .004, .062), (.05, 0, .1), col=(.30, .52, .16)), box((.18, .16, .035), (0, 0, .088), (0, .05, 0), bevel=.012, col=br)])
+    go('towel', [box((.26, .18, .035), (0, 0, .02+.036*i), (0, 0, .03*(i-1)), bevel=.014, col=((.85, .60, .62), (.93, .89, .82), (.85, .60, .62))[i]) for i in range(3)])
+    go('toffee', [ball((.055, .042, .040), (0, 0, .045), sub=2, col=(.80, .45, .12), mat='teeth')]+[cyl(.040, .05, (s*.075, 0, .045), (0, s*math.pi/2, 0), n=8, r2=.006, col=(.93, .72, .20)).at((0, 0, 0)) for s in (-1, 1)])
+    go('birthday', [box((.012, .17, .24), (.03, 0, .12), (0, -.22, 0), col=(.95, .80, .84)), box((.012, .17, .24), (-.03, 0, .12), (0, .22, 0), col=(.92, .90, .84)), ball((.012, .045, .05), (.048, 0, .14), sub=2, col=(.86, .22, .26))])
+    go('chipfat', [cyl(.065, .15, (0, 0, .075), n=12, col=lambda p: (.76, .58, .20) if p.z < .11 else (.88, .85, .72)), cyl(.068, .025, (0, 0, .16), n=12, col=(.70, .22, .14))])
+    go('pound', [cyl(.07, .016, (0, 0, .075), (math.pi/2, 0, math.pi/2), n=16, col=(.86, .68, .22), mat='teeth'), box((.05, .10, .012), (0, 0, .006), col=(.3, .2, .12))])
+    go('unblocker', [box((.10, .15, .22), (0, 0, .11), bevel=.02, col=(.24, .42, .74)), cyl(.028, .06, (0, 0, .24), n=9, col=(.85, .20, .16)), box((.104, .10, .09), (0, 0, .11), col=(.95, .90, .72))])
+    go('line', [cyl(.055, .10, (0, 0, .05), n=12, col=lambda p: mix((.90, .88, .80), (.62, .60, .54), .5+.5*math.sin(p.z*700))), cyl(.075, .014, (0, 0, .007), n=12, col=(.72, .30, .16)), cyl(.075, .014, (0, 0, .107), n=12, col=(.72, .30, .16))])
+    go('motor', [box((.17, .14, .13), (0, 0, .07), bevel=.02, col=grime((.72, .14, .10), RUST, 1.2, 14)), cyl(.03, .10, (.04, 0, .17), n=8, col=(.18, .18, .18)), cyl(.05, .03, (-.10, 0, .07), (0, math.pi/2, 0), n=10, col=(.4, .4, .4))])
+    go('spud', [box((.18, .13, .09), (0, 0, .045), col=wood((.46, .34, .2)))]+[ball((.04, .03, .03), (random.uniform(-.055, .055), random.uniform(-.035, .035), .10), sub=2, col=(.68, .50, .28), mat='prop') for i in range(6)])
+    go('laser', [cyl(.022, .15, (0, 0, .03), (0, math.pi/2, 0), n=9, col=(.10, .10, .11)), cyl(.017, .012, (.08, 0, .03), (0, math.pi/2, 0), n=9, col=(1, .10, .06)), box((.05, .03, .02), (0, 0, .008), col=(.3, .3, .3))])
+    go('scope', [cyl(.028, .18, (0, 0, .055), (0, math.pi/2, 0), n=10, col=(.10, .10, .11)), cyl(.040, .05, (.10, 0, .055), (0, math.pi/2, 0), n=10, col=(.14, .14, .15)), cyl(.034, .006, (.127, 0, .055), (0, math.pi/2, 0), n=10, col=(.30, .55, .80)), box((.07, .03, .03), (0, 0, .015), col=(.3, .3, .3))])
+    go('radar', [box((.05, .16, .13), (0, 0, .07), bevel=.015, col=(.24, .25, .22)), cyl(.05, .012, (.028, 0, .08), (0, math.pi/2, 0), n=14, col=(.10, .50, .20)), cyl(.004, .12, (0, .06, .19), n=5, col=(.7, .7, .7))])
+    go('bread', [ball((.13, .07, .06), (0, 0, .06), sub=3, col=lambda p: mix((.62, .36, .14), (.88, .68, .38), max(0, min(1, .5+math.sin(p.x*70)))), mat='prop')])
+    go('disco', [ball(.085, (0, 0, .09), sub=2, col=lambda p: random.choice(((.90, .92, .95), (.45, .50, .58), (.85, .55, .80), (.50, .80, .88))), mat='teeth', smooth=False)])
+    go('bighead', [cyl(.045, .11, (0, 0, .055), n=11, col=(.90, .50, .14)), cyl(.047, .03, (0, 0, .125), n=11, col=(.95, .94, .90)), box((.01, .06, .05), (.042, 0, .055), col=(.95, .92, .84))])
+    go('sombrero', [cyl(.19, .02, (0, 0, .02), n=16, col=(.86, .62, .20)), cyl(.09, .13, (0, 0, .09), n=12, r2=.05, col=(.88, .66, .24)), cyl(.094, .02, (0, 0, .045), n=12, col=(.80, .12, .10))])
 def krunken():
     """deliberately the worst model in the game. somebody made this in four minutes and went home"""
     reset(); flat = (.46, .22, .62); P = [ball((1.5, 1.3, 1.9), (0, 0, 1.0), sub=2, col=flat, smooth=False, mat='prop'), box((.05, 1.9, .5), (1.52, 0, 2.35), (0, -.25, .06), col=(.95, .95, .9)), cyl(.05, 1.4, (1.40, 0, 1.75), (0, -.12, 0), n=5, col=(.5, .3, .1))]
@@ -263,6 +284,6 @@ def krunken():
     for i, (a, k) in enumerate(((.9, 1.0), (1.9, .7), (2.7, 1.1), (3.9, .8), (5.4, 1.25))): P += [box((2.6*k, .42, .42), (1.2*k, 0, .0), (0, 0, 0), col=tuple(x*(1+.12*(i % 2)) for x in flat)).at((math.cos(a)*.6, math.sin(a)*.6, .25), (0, -.35-.2*(i % 2), a)), box((.42, .40, .40), (2.5*k, 0, .30), (0, -.7, 0), col=(.80, .55, .85)).at((math.cos(a)*.6, math.sin(a)*.6, .25), (0, -.35-.2*(i % 2), a))]
     arm = [box((.5, .5, 3.4), (0, 0, 1.6), col=flat), box((.7, .56, .8), (.15, 0, 3.4), (0, .5, 0), col=(.80, .55, .85))]
     build('krunken', [('body', P, (0, 0, 0)), ('arm', arm, (.9, -1.3, .3))], .5, [('eye_R', (1.18, -.52, 1.72), .42), ('eye_L', (1.18, .50, 1.55), .24), ('sign', (1.55, 0, 2.35), 1)])
-ALL = {f.__name__: f for f in (boat, plane, lighthouse, shop, dock, palm, deadtree, rock, ice, bigfridge, toilet, wreck, outhouse, tools, hand, brain, krunken, weapons, clutter)}
+ALL = {f.__name__: f for f in (boat, plane, lighthouse, shop, dock, palm, deadtree, rock, ice, bigfridge, toilet, wreck, outhouse, tools, hand, brain, krunken, weapons, clutter, goods)}
 if __name__ == '__main__':
     for n in (sys.argv[1:] or ALL): ALL[n]()

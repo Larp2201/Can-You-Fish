@@ -12,7 +12,7 @@ export class Net {
   wire(c) { c.on('open', () => { this.conns.set(c.peer, c); this.on.join?.(c.peer); }); c.on('data', d => this.recv(c.peer, d)); const bye = () => { if (this.conns.delete(c.peer)) this.on.leave?.(c.peer); }; c.on('close', bye); c.on('error', bye); }
   recv(from, m) {
     if (!m || typeof m !== 'object' || typeof m.t !== 'string') return; if (m.t === 'full') { this.full = true; return; } let src = from; if (this.role === 'client' && typeof m.f === 'string') src = m.f.slice(0, 80);
-    if (this.role === 'host' && ['pose', 'cr', 'boat', 'dmg', 'hurt', 'fx'].includes(m.t)) { const r = { ...m, f: from }; for (const [id, c] of this.conns) if (id !== from && c.open) c.send(r); }
+    if (this.role === 'host' && ['pose', 'cr', 'boat', 'dmg', 'hurt', 'slap', 'fx'].includes(m.t)) { const r = { ...m, f: from }; for (const [id, c] of this.conns) if (id !== from && c.open) c.send(r); }
     if (this.role === 'client' && m.t === 'n' && num(m.n)) this.peers = m.n; this.on.msg(src, m);
   }
   send(m) { for (const c of this.conns.values()) if (c.open) try { c.send(m); } catch {} }
