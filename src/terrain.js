@@ -4,23 +4,25 @@ const fr = v => v - Math.floor(v), h2 = (x, y) => fr(Math.sin(x * 127.1 + y * 31
 export function noise(x, y) { const X = Math.floor(x), Y = Math.floor(y), a = sm(x - X), b = sm(y - Y); return (h2(X, Y) * (1 - a) + h2(X + 1, Y) * a) * (1 - b) + (h2(X, Y + 1) * (1 - a) + h2(X + 1, Y + 1) * a) * b; }
 const fbm = (x, y) => noise(x, y) * .6 + noise(x * 2.1 + 7, y * 2.1) * .3 + noise(x * 4.3, y * 4.3 + 3) * .15;
 // flat spots: [x, z, radius, height] in island coordinates
-export const FLATS = [
+export const K = .74; // how much the islands were shrunk. the shapes below are drawn full size, then squashed inwards
+const PLAN = [
   [[4, 0, 7, .9], [-13, -10, 7, 1.5], [-3, 12, 6, 1.0], [10, -9, 4.5, .9]],
   [[0, 6, 6, 1.1], [-9, -5, 5, 1.7], [10, -6, 5, 1.1], [-6, 14, 5, 1.0]],
   [[5, 4, 6, .7], [-9, -8, 5, .8], [-8, 11, 4, .6]],
   [[3, 6, 6, 1.0], [-7, -7, 7, 1.4], [12, -5, 5, .95]],
   [[0, 0, 8, 6.2], [20, 8, 5, 1.0], [19, -4, 5, 1.0]],
 ];
+export const FLATS = PLAN.map(f => f.map(([x, z, r, h]) => [x * K, z * K, r * K, h]));
 export const DOCKS = ISLANDS.map((s, i) => { const a = [0.15, 2.4, 1.9, .75, -.35][i]; let d = s.r * .4; while (local(i, Math.cos(a) * d, Math.sin(a) * d) > .12 && d < s.r * 1.6) d += .2; return { island: i, a, x: s.x + Math.cos(a) * (d + 2.3), z: s.z + Math.sin(a) * (d + 2.3), c: Math.cos(a), s: Math.sin(a) }; });
 export function local(i, x, z) {
-  const R = ISLANDS[i].r, a = Math.atan2(z, x), d = Math.hypot(x, z), q = d / (R * (1 + .10 * Math.sin(3 * a + i * 2) + .06 * Math.sin(7 * a + i)));
+  x /= K; z /= K; const R = ISLANDS[i].r / K, a = Math.atan2(z, x), d = Math.hypot(x, z), q = d / (R * (1 + .10 * Math.sin(3 * a + i * 2) + .06 * Math.sin(7 * a + i)));
   let h = 2.3 * (1 - q * q); const n = fbm(x * .16 + i * 31, z * .16);
   if (i === 0) { h -= 3.2 * Math.exp(-((x - 14) ** 2 + (z - 27) ** 2) / 90); h += q < 1 ? (n - .5) * 1.1 : 0; }
   if (i === 1) { if (h > .5) { const w = noise(Math.floor(x / 5.5) * 3.1, Math.floor(z / 3.2) * 1.7); h = .8 + (q < .75 ? Math.floor(w * 3) * .55 : 0); } }
   if (i === 2) { h = h * .42 + (n - .48) * 2.6 * cl(1.3 - q); }
   if (i === 3) { h = h > .15 ? .7 + (n > .62 && q < .8 ? (n - .62) * 9 : 0) + .1 * n : h * 1.6; }
   if (i === 4) { h = h + 6.4 * Math.exp(-((d / 14) ** 4)) + (q < 1 ? (n - .5) * 1.4 : 0); }
-  for (const [fx, fz, r, fh] of FLATS[i]) { const k = sm(cl(1.6 - Math.hypot(x - fx, z - fz) / r * 1.1)); h += (fh - h) * k; }
+  for (const [fx, fz, r, fh] of PLAN[i]) { const k = sm(cl(1.6 - Math.hypot(x - fx, z - fz) / r * 1.1)); h += (fh - h) * k; }
   return Math.max(h, -5);
 }
 export const OPEN = [true, false, false, false, false]; // locked islands are not there at all: nothing to see, nothing to hit
@@ -40,5 +42,5 @@ export const inBoat = (b, x, z, pad = 0) => { const q = toBoat(b, x, z); return 
 // 'boat' | 'land' | 'sea' (you can swim, badly, for five seconds)
 export const STEP = .1; // the boat wins over anything wetter than this
 export const footing = (b, x, z, pad = 0) => { const g = ground(x, z); return g < STEP && b && inBoat(b, x, z, pad) ? 'boat' : g > WADE ? 'land' : 'sea'; };
-export const spawnPoint = i => { const f = [[7, 3], [2, 9], [7, 7], [5, 9], [20, 8]][i], s = ISLANDS[i]; return { x: s.x + f[0], z: s.z + f[1] }; };
-export const SHOPS = [[-3, 13.2], [-6, 14.5], [-8, 11.5], [12.5, -5.5], [19.5, -4.5]].map(([x, z], i) => ({ x: ISLANDS[i].x + x, z: ISLANDS[i].z + z, lx: x, lz: z, yaw: [Math.PI, 2.6, 2.2, -.9, -1.0][i] }));
+export const spawnPoint = i => { const f = [[7, 3], [2, 9], [7, 7], [5, 9], [20, 8]][i], s = ISLANDS[i]; return { x: s.x + f[0] * K, z: s.z + f[1] * K }; };
+export const SHOPS = [[-3, 13.2], [-6, 14.5], [-8, 11.5], [12.5, -5.5], [19.5, -4.5]].map(([x, z], i) => [x * K, z * K]).map(([x, z], i) => ({ x: ISLANDS[i].x + x, z: ISLANDS[i].z + z, lx: x, lz: z, yaw: [Math.PI, 2.6, 2.2, -.9, -1.0][i] }));

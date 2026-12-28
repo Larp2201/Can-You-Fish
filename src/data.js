@@ -49,11 +49,11 @@ export const REWARDS = {
   tache:  { name: "Grandfather's Moustache", info: 'Everything sells for half as much again.' },
 };
 export const ISLANDS = [
-  { name: 'Crash Beach',     sub: 'Population: you, sadly',         x: 0,    z: 0,    r: 34, npc: ['fumes', 'bigpig'] },
-  { name: 'Rust Bucket Bay', sub: 'Tetanus included',               x: 480,  z: -160,  r: 32, npc: ['gary', 'brian'] },
-  { name: 'Soggy Bottom',    sub: 'It is not mud',                  x: 190,  z: -590, r: 34, npc: ['pam'] },
-  { name: 'Freezer Burn',    sub: 'Smells of peas',                 x: -400, z: -480, r: 32, npc: ['keith'] },
-  { name: 'Mount Flush',     sub: 'Please jiggle the handle',       x: -525, z: 145,  r: 36, npc: [] },
+  { name: 'Crash Beach',     sub: 'Population: you, sadly',         x: 0,    z: 0,    r: 25, npc: ['fumes', 'bigpig'] },
+  { name: 'Rust Bucket Bay', sub: 'Tetanus included',               x: 480,  z: -160,  r: 24, npc: ['gary', 'brian'] },
+  { name: 'Soggy Bottom',    sub: 'It is not mud',                  x: 190,  z: -590, r: 25, npc: ['pam'] },
+  { name: 'Freezer Burn',    sub: 'Smells of peas',                 x: -400, z: -480, r: 24, npc: ['keith'] },
+  { name: 'Mount Flush',     sub: 'Please jiggle the handle',       x: -525, z: 145,  r: 27, npc: [] },
 ];
 export const PEOPLE = {
   fumes: 'UNCLE FUMES', deborah: 'DEBORAH', gary: 'GARY', pam: 'COUNCILLOR PAM', keith: 'KEITH', bigpig: 'BIG PIG', brian: 'BRIAN', krunken: 'THE KRUNKEN',
