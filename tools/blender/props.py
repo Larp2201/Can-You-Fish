@@ -197,14 +197,19 @@ def tools():
     crate += [box((.7, .66, .03), (0, 0, .04), col=wood()), box((.72, .13, .03), (0, .2, .64), col=wood()), box((.72, .13, .03), (0, .02, .64), col=wood()), box((.72, .13, .03), (.02, -.18, .65), (0, .06, .1), col=wood())]; build('crate', [('body', crate, (0, 0, 0))], .25, [('grin_p', (.38, 0, .28), .4), *eyes(.34, 0, .66, .17, .1, 'eye_p')])
 
 def hand():
-    """right hand, flat and open, palm down, fingers along +Y (forward in game). joints are empties; the game curls each finger"""
-    reset(); sk = (.80, .60, .49); c = lambda p: mix(sk, (.82, .36, .30), max(0, p.y-.085)*7+max(0, nz(p, 45))*.35); J = {}
-    parts = [ball((.043, .050, .0205), (0, 0, 0), col=c), ball((.030, .036, .018), (-.022, -.012, -.004), col=c), tube([(0, -.03, 0), (0, -.115, .002)], lambda t: .027+.004*t, n=10, col=c)]
-    for n, x, l, r in (('index', -.0300, .076, .0098), ('middle', -.0095, .088, .0102), ('ring', .0110, .078, .0096), ('pinky', .0300, .060, .0086)):
-        y0 = .040-.10*abs(x-.0)*.9; pts = [Vector((x*(1+.16*k), y0+l*k, .002-.004*k*k)) for k in (0, .45, .75, 1)]; parts.append(tube([pts[0]-Vector((0, .03, 0))]+pts, lambda t, r=r: r*(1.05-.22*t), n=9, col=c)); parts.append(ball(r*.86, pts[3], sub=2, col=(.86, .52, .46))); J[n] = pts
-    t = [Vector(p) for p in ((-.030, -.012, -.006), (-.056, .016, -.010), (-.066, .040, -.010), (-.071, .062, -.009))]; parts += [tube(t, lambda q: .0125-.002*q, n=9, col=c), ball(.0105, t[3], sub=2, col=(.86, .52, .46))]; J['thumb'] = t
-    f = fuse(parts, .0042, 1500, 2, name='h'); nails = [ball((.0062, .0075, .0022), J[n][3]+Vector((0, .0015, .0072)), (-.25, 0, 0), sub=2, col=(.90, .72, .66), mat='teeth') for n in ('index', 'middle', 'ring', 'pinky')]+[ball((.0065, .0078, .0024), t[3]+Vector((-.001, .002, .0092)), (-.2, 0, .2), sub=2, col=(.90, .72, .66), mat='teeth')]
-    build('hand', [('body', [f]+nails, (0, 0, 0))], .05, [(f'j_{n}_{i}', p, 1) for n, q in J.items() for i, p in enumerate(q)])
+    """right hand, flat and open, palm down, fingers along +Y (forward in game). joints are empties; the game curls each finger.
+    the palm is one melted skin; each finger is its own smooth tube, so nothing webs together"""
+    reset(); sk = (.80, .60, .49); c = lambda p: mix(sk, (.84, .42, .35), max(0, min(1, (p.y-.075)*9))*.55+max(0, nz(p, 45))*.22); J = {}; fing = []; nails = []
+    F = (('index', -.0318, .040, .074, .0102), ('middle', -.0106, .044, .083, .0106), ('ring', .0106, .041, .076, .0101), ('pinky', .0308, .033, .060, .0090))
+    parts = [box((.076, .066, .021), (0, .004, 0), bevel=.009, cuts=2, col=c), ball((.022, .034, .0165), (-.026, -.012, -.007), col=c), ball((.016, .032, .0150), (.029, -.008, -.006), col=c), ball((.032, .026, .0150), (0, -.034, 0), col=c), tube([(0, -.03, 0), (0, -.115, .002)], lambda t: .0255+.004*t, n=12, col=c)]
+    for n, x, y0, l, r in F:
+        pts = [Vector((x*(1+.10*k), y0+l*k, .002-.005*k*k)) for k in (0, .45, .75, 1)]; J[n] = pts; parts += [ball((r*1.12, r*1.25, r*1.08), pts[0]-Vector((0, .003, -.0005)), col=c), tube([(x*.75, .0, .002), pts[0]], r*1.0, n=9, col=c)]
+        knob = lambda t: sum(math.exp(-((t-k)/.055)**2) for k in (.53, .80))
+        fing += [tube(curve([pts[0]-Vector((0, .014, 0))]+pts, 24), lambda t, r=r: r*(1.03-.17*t+.055*knob(t)), n=11, col=c), ball((r*.865, r*.95, r*.82), pts[3], sub=3, col=c)]
+        nails.append(ball((r*.60, r*.78, r*.20), pts[3]+Vector((0, r*.12, r*.70)), (-.22, 0, 0), sub=2, col=(.92, .76, .70), mat='teeth'))
+    t = [Vector(p) for p in ((-.034, -.010, -.006), (-.053, .014, -.010), (-.063, .038, -.011), (-.068, .060, -.010))]; J['thumb'] = t; parts.append(tube([(-.016, -.026, -.004), t[0]], .0150, n=10, col=c))
+    fing += [tube(curve([t[0]-Vector((-.010, .013, 0))]+t, 22), lambda q: .0135-.0022*q+.0009*math.exp(-((q-.68)/.07)**2), n=11, col=c), ball((.0113, .0122, .0100), t[3], sub=3, col=c)]; nails.append(ball((.0072, .0092, .0024), t[3]+Vector((-.0005, .0015, .0084)), (-.2, 0, .2), sub=2, col=(.92, .76, .70), mat='teeth'))
+    f = fuse(parts, .0032, 900, 3, name='h'); build('hand', [('body', [f]+fing+nails, (0, 0, 0))], .05, [(f'j_{n}_{i}', p, 1) for n, q in J.items() for i, p in enumerate(q)])
 def brain():
     reset(); random.seed(13); b = ball((.085, .068, .060), sub=5, col=lambda p: mix((.90, .58, .58), (.62, .24, .28), max(0, min(1, .5-1.7*math.sin(24*nz(p, 13)+p.x*30))))).warp(lambda p: p*(1+.055*math.sin(24*nz(p, 13)+p.x*30))*(1-.13*math.exp(-(p.y/.009)**2)*(p.z > -.02))); b.mat = 'teeth'
     build('brain', [('body', [b, tube([(-.05, 0, -.03), (-.075, 0, -.085), (-.06, .01, -.13)], lambda t: .017-.008*t, n=8, col=(.85, .5, .48), mat='teeth')], (0, 0, 0))], .05)

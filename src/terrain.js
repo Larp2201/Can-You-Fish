@@ -38,6 +38,7 @@ export const toBoat = (b, x, z) => { const dx = x - b.x, dz = z - b.z, c = Math.
 export const fromBoat = (b, u, v) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); return { x: b.x + u * c + v * s, z: b.z - u * s + v * c }; };
 export const inBoat = (b, x, z, pad = 0) => { const q = toBoat(b, x, z); return q.u > BOAT.x0 - pad && q.u < BOAT.x1 + pad && Math.abs(q.v) < BOAT.w + pad; };
 // 'boat' | 'land' | 'sea' (you can swim, badly, for five seconds)
-export const footing = (b, x, z, pad = 0) => ground(x, z) > WADE ? 'land' : b && inBoat(b, x, z, pad) ? 'boat' : 'sea';
+export const STEP = .1; // the boat wins over anything wetter than this
+export const footing = (b, x, z, pad = 0) => { const g = ground(x, z); return g < STEP && b && inBoat(b, x, z, pad) ? 'boat' : g > WADE ? 'land' : 'sea'; };
 export const spawnPoint = i => { const f = [[7, 3], [2, 9], [7, 7], [5, 9], [20, 8]][i], s = ISLANDS[i]; return { x: s.x + f[0], z: s.z + f[1] }; };
 export const SHOPS = [[-3, 13.2], [-6, 14.5], [-8, 11.5], [12.5, -5.5], [19.5, -4.5]].map(([x, z], i) => ({ x: ISLANDS[i].x + x, z: ISLANDS[i].z + z, lx: x, lz: z, yaw: [Math.PI, 2.6, 2.2, -.9, -1.0][i] }));

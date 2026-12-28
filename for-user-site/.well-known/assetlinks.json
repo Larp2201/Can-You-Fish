@@ -1,0 +1,14 @@
+[
+ {
+  "relation": [
+   "delegate_permission/common.handle_all_urls"
+  ],
+  "target": {
+   "namespace": "android_app",
+   "package_name": "com.larp2201.canyoufish",
+   "sha256_cert_fingerprints": [
+    "A9:D3:9F:3E:90:02:C6:77:29:62:EF:53:C6:1A:F7:CE:65:4A:F5:CD:19:BB:8D:1E:28:A9:5C:F9:4F:59:1B:E5"
+   ]
+  }
+ }
+]

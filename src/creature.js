@@ -10,7 +10,7 @@ export class Creature {
   constructor(G, kind, { remote = false, id = UID++ } = {}) {
     this.G = G; this.kind = kind; this.id = id; this.remote = remote; this.def = WATER_ANIMALS[kind] || BOSSES[kind]; this.boss = !!BOSSES[kind]; this.body = this.def.body; this.size = SIZE[kind];
     this.pos = new V(); this.yaw = 0; this.y = 0; this.mode = 'arc'; this.t = 0; this.seed = Math.random() * 999 | 0; this.r = rng(this.seed + 1); this.alive = true; this.squish = 0; this.squishV = 0; this.pushV = new V();
-    this.hp = this.maxhp = this.boss ? this.def.hp : 0; this.slaps = 0; this.root = new THREE.Group(); this.eyes = []; this.net = null; this.vis = { bend: 0, mouth: 0, tilt: 0, lift: 0 };
+    this.hp = this.maxhp = this.boss ? this.def.hp * 2 : 0; this.slaps = 0; this.root = new THREE.Group(); this.eyes = []; this.net = null; this.vis = { bend: 0, mouth: 0, tilt: 0, lift: 0 };
     G.scene.add(this.root); this.f = new Flopper({ size: this.size, seed: this.seed + 1, hop: this.boss ? 1.5 : .32 + this.size * .2, boss: this.boss }); this.legs = 0;
     load(kind).then(() => { if (this.alive) this.build(); });
   }
