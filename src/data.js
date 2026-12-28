@@ -41,7 +41,7 @@ export const BAITS = {
 export const UPGRADES = {
   line:  { name: 'Less Bad String',  prices: [30, 90, 200], info: 'Line takes longer to snap.' },
   motor: { name: 'Even More Motor',  prices: [40, 120, 260], info: 'Six percent faster each. Worth it.' },
-  spud:  { name: 'Angrier Potatoes', prices: [50, 140, 300], info: 'Potatoes hurt more.' },
+  spud:  { name: 'Angrier Ammo', prices: [50, 140, 300], info: 'Everything hurts more. Even the bread.' },
 };
 export const REWARDS = {
   grease: { name: 'Greased Reel', info: 'You reel much faster.' },
@@ -69,7 +69,7 @@ export const QUESTS = [
   { id: 'first',   title: 'Catch literally anything',       hint: 'Stand near the water. Swing the rod. Wait. Yank.', goal: { catch: 1 } },
   { id: 'sell',    title: 'Sell it to Deborah',             hint: 'The shop with the tin roof.', goal: { sell: 1 } },
   { id: 'pig',     title: 'Meet Big Pig',                   hint: 'He is not a pig. Do not bring it up.', goal: { talk: 'bigpig' } },
-  { id: 'kevin',   title: 'Beat BIG KEVIN',                 hint: "Put the Sandwich on your hook, off Crash Beach.", goal: { boss: 'bigkevin' }, give: { sandwich: 1 } },
+  { id: 'kevin',   title: 'Beat BIG KEVIN',                 hint: "Menu: put the Sandwich on your hook. Then slap him. Or buy a baguette.", goal: { boss: 'bigkevin' }, give: { sandwich: 1 } },
   { id: 'crab',    title: 'Beat CRABRAHAM',                 hint: 'Boat to Rust Bucket Bay. Speak to Gary about the bait.', goal: { boss: 'crabraham' } },
   { id: 'susan',   title: 'Beat MOIST SUSAN',               hint: 'Boat to Soggy Bottom. Bring a Dry Towel.', goal: { boss: 'moistsusan' } },
   { id: 'dentist', title: 'Beat THE DENTIST',               hint: 'Boat to Freezer Burn. Bring One Hard Toffee.', goal: { boss: 'dentist' } },
@@ -100,3 +100,28 @@ export const TALK = {
 };
 export const MAIN = ['bigkevin', 'crabraham', 'moistsusan', 'dentist', 'auntiekraken'];
 export const KRUNKEN = { hello: ['I AM THE KRUNKEN. FEAR ME.'], miss: ['Hold still.', 'That was a warning one.', 'The sun was in my eye.', 'I meant to do that.', 'Your boat is moving. Unfair.', 'I am better at this at home.', 'It is these arms. They are new.'], bye: ['Right. I have a thing at four.'], ow: ['OW. That one HIT. How do you do that?'] };
+// from: first island that sells it. only: sold nowhere else.
+export const WEAPONS = {
+  baguette: { name: 'Stale Baguette',   price: 20,  from: 0, kind: 'melee', dmg: 2,  info: 'Three weeks old. Could stop a car.' },
+  plunger:  { name: 'Used Plunger',     price: 45,  from: 0, only: true, kind: 'melee', dmg: 3, info: 'ONLY HERE. Used. So, so used.' },
+  pistol:   { name: 'Potato Pistol',    price: 60,  from: 1, kind: 'gun', dmg: 1.2, cd: .38, speed: 24, n: 1, spread: .008, shot: 'spud', info: 'Fires one potato, politely.' },
+  smg:      { name: 'Pea SMG',          price: 130, from: 1, kind: 'gun', dmg: .45, cd: .085, auto: true, speed: 27, n: 1, spread: .035, shot: 'pea', info: 'Hold the trigger. Eat your greens.' },
+  spoon:    { name: 'Rusty Spoon',      price: 90,  from: 1, only: true, kind: 'melee', dmg: 4.5, info: 'ONLY HERE. Get a jab first.' },
+  toaster:  { name: 'Toaster Cannon',   price: 160, from: 1, only: true, kind: 'gun', dmg: 2.2, cd: .95, speed: 19, n: 2, spread: .03, shot: 'toast', info: 'ONLY HERE. Two slices. No warning.' },
+  hose:     { name: 'Bog Hose',         price: 240, from: 2, only: true, kind: 'gun', dmg: .3, cd: .05, auto: true, speed: 15, n: 1, spread: .05, shot: 'bog', push: 1, info: 'ONLY HERE. It is not water.' },
+  freezer:  { name: 'Freezer Shotgun',  price: 380, from: 3, only: true, kind: 'gun', dmg: 1.1, cd: .95, speed: 25, n: 8, spread: .075, shot: 'fishfinger', info: 'ONLY HERE. Eight fish fingers at once.' },
+  bazooka:  { name: 'Haddock Bazooka',  price: 650, from: 4, only: true, kind: 'gun', dmg: 13, cd: 2.1, speed: 17, n: 1, spread: .004, shot: 'haddock', boom: 1, info: 'ONLY HERE. The haddock knew the risks.' },
+};
+export const MODS = {
+  laser: { name: 'Laser Sight', price: 80,  from: 1, info: 'Red dot on every gun. Do not lick.' },
+  scope: { name: 'Scope',       price: 180, from: 3, info: 'Hold the gun up to your eye.' },
+};
+export const STUFF = {
+  radar:    { name: 'The Radar',               price: 35,  from: 0, info: 'On your wrist. Beeps at animals.' },
+  bread:    { name: 'Pigeon Bread',            price: 15,  from: 0, info: 'ONLY HERE. They ALL come down.', only: true, use: true },
+  disco:    { name: 'Disco Boat',              price: 120, from: 1, info: 'Lights. No reason.' },
+  rock:     { name: 'Emotional Support Rock',  price: 100, from: 2, info: 'ONLY HERE. Sits in the boat. Believes in you.', only: true },
+  bighead:  { name: 'Head Pills',              price: 150, from: 3, info: 'ONLY HERE. Bigger heads. Not yours.', only: true, use: true },
+  sombrero: { name: "Brian's Spare Hat",       price: 200, from: 4, info: 'ONLY HERE. You wear it. It is enormous.', only: true },
+};
+export const sells = (item, island) => !!item && (item.only ? item.from === island : item.from <= island);

@@ -8,8 +8,8 @@ export const FLATS = [
   [[4, 0, 7, .9], [-13, -10, 7, 1.5], [-3, 12, 6, 1.0], [10, -9, 4.5, .9]],
   [[0, 6, 6, 1.1], [-9, -5, 5, 1.7], [10, -6, 5, 1.1], [-6, 14, 5, 1.0]],
   [[5, 4, 6, .7], [-9, -8, 5, .8], [-8, 11, 4, .6]],
-  [[3, 6, 6, 1.0], [-7, -7, 7, 1.4]],
-  [[0, 0, 8, 6.2], [20, 6, 6, 1.0]],
+  [[3, 6, 6, 1.0], [-7, -7, 7, 1.4], [12, -5, 5, .95]],
+  [[0, 0, 8, 6.2], [20, 8, 5, 1.0], [19, -4, 5, 1.0]],
 ];
 export const DOCKS = ISLANDS.map((s, i) => { const a = [0.15, 2.4, 1.9, .75, -.35][i]; let d = s.r * .4; while (local(i, Math.cos(a) * d, Math.sin(a) * d) > .12 && d < s.r * 1.6) d += .2; return { island: i, a, x: s.x + Math.cos(a) * (d + 2.3), z: s.z + Math.sin(a) * (d + 2.3), c: Math.cos(a), s: Math.sin(a) }; });
 export function local(i, x, z) {
@@ -40,3 +40,4 @@ export const inBoat = (b, x, z, pad = 0) => { const q = toBoat(b, x, z); return 
 // 'boat' | 'land' | 'sea' (you can swim, badly, for five seconds)
 export const footing = (b, x, z, pad = 0) => ground(x, z) > WADE ? 'land' : b && inBoat(b, x, z, pad) ? 'boat' : 'sea';
 export const spawnPoint = i => { const f = [[7, 3], [2, 9], [7, 7], [5, 9], [20, 8]][i], s = ISLANDS[i]; return { x: s.x + f[0], z: s.z + f[1] }; };
+export const SHOPS = [[-3, 13.2], [-6, 14.5], [-8, 11.5], [12.5, -5.5], [19.5, -4.5]].map(([x, z], i) => ({ x: ISLANDS[i].x + x, z: ISLANDS[i].z + z, lx: x, lz: z, yaw: [Math.PI, 2.6, 2.2, -.9, -1.0][i] }));

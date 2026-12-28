@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ISLANDS } from './data.js';
-import { local, noise, DOCKS, FLATS, OPEN } from './terrain.js';
+import { local, noise, DOCKS, FLATS, OPEN, SHOPS } from './terrain.js';
 import { load, spawn, parts, marks, MAT, U } from './assets.js';
 import { rng } from './flop.js';
 const C = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
@@ -48,13 +48,14 @@ export class World {
   async island(i) {
     const s = ISLANDS[i], G = new THREE.Group(); G.i = i; G.grins = []; G.position.set(s.x, 0, s.z); G.add(this.ground(i)); this.scene.add(G); this.islands[i] = G; const r = rng(40 + i), F = FLATS[i];
     const pick = (n, lo, hi, smin, smax, clear = 1.2) => { const o = []; let t = 0; while (o.length < n && t++ < 900) { const a = r() * 6.283, d = Math.sqrt(r()) * s.r * 1.05, x = Math.cos(a) * d, z = Math.sin(a) * d, h = local(i, x, z); if (h < lo || h > hi || F.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * .95 + clear) || o.some(q => Math.hypot(x - q[0], z - q[1]) < 3.2)) continue; const D = DOCKS[i]; if (Math.hypot(x + s.x - D.x, z + s.z - D.z) < 6) continue; o.push([x, z, smin + r() * (smax - smin), r() * 6.283]); } return o; };
-    const names = [['palm', 'rock', 'crate', 'lighthouse', 'plane', 'shop', 'dock', 'grin'], ['wreck', 'crate', 'rock', 'dock', 'grin'], ['deadtree', 'outhouse', 'rock', 'dock', 'grin'], ['ice', 'bigfridge', 'crate', 'dock', 'grin'], ['toilet', 'rock', 'deadtree', 'dock', 'grin']][i]; await Promise.all(names.map(load));
+    const names = [['palm', 'rock', 'crate', 'lighthouse', 'plane', 'shop', 'dock', 'grin'], ['wreck', 'crate', 'rock', 'dock', 'grin'], ['deadtree', 'outhouse', 'rock', 'dock', 'grin'], ['ice', 'bigfridge', 'crate', 'dock', 'grin'], ['toilet', 'rock', 'deadtree', 'dock', 'grin']][i]; await Promise.all([...names, 'shop'].map(load));
     const put = (name, x, y, z, a, sc = 1, rx = 0, rz = 0) => { const m = spawn(name); m.root.position.set(x, y, z); m.root.rotation.set(rx, a, rz, 'YXZ'); m.root.scale.setScalar(sc); G.add(m.root); return m; };
     const D = DOCKS[i]; put('dock', D.x - s.x, 0, D.z - s.z, -D.a);
+    const Q = SHOPS[i]; put('shop', Q.lx, local(i, Q.lx, Q.lz) - .02, Q.lz, Q.yaw);
     if (i === 0) {
       const lh = put('lighthouse', -13, 1.35, -10, -.55); this.face(G, lh.root, marks('lighthouse'), null, 'eye_light'); lh.root.updateMatrix();
       const pl = put('plane', -10.4, 10.1, -11.3, 2.75, 1.15, 0, -.32); const k = marks('plane'); this.face(G, pl.root, k, 'grin_plane', 'eye_plane'); for (const f of ['fire1', 'fire2', 'fire3']) this.fires.push({ node: pl.root, p: k[f].p, s: 1.1 }); this.fires.push({ node: lh.root, p: marks('lighthouse').hole.p, s: 1.6 });
-      put('shop', -3, 1.0, 13.2, Math.PI); this.shop = new V(-3, 1.0, 13.2); this.scatter(G, 'palm', pick(9, .5, 3, .85, 1.35)); this.scatter(G, 'rock', pick(7, -.3, 2, .4, 1.3, 0)); this.scatter(G, 'crate', [[1.6, 11.4, 1, .4], [-7.2, 11.2, 1.2, 1.1], [9.5, 2.6, .9, 2.6]]);
+      this.scatter(G, 'palm', pick(9, .5, 3, .85, 1.35)); this.scatter(G, 'rock', pick(7, -.3, 2, .4, 1.3, 0)); this.scatter(G, 'crate', [[1.6, 11.4, 1, .4], [-7.2, 11.2, 1.2, 1.1], [9.5, 2.6, .9, 2.6]]);
     }
     if (i === 1) { const w = put('wreck', -9, 1.6, -5, .4); this.face(G, w.root, marks('wreck'), 'grin_x', 'eye_x'); const w2 = put('wreck', 10, .9, -14, 2.4, .7, .9); this.face(G, w2.root, marks('wreck'), 'grin_x', 'eye_x'); this.scatter(G, 'crate', pick(9, .4, 3, .9, 2.2)); this.scatter(G, 'rock', pick(6, -.3, 3, .4, 1, 0)); }
     if (i === 2) { const o = put('outhouse', -9, .75, -8, .9); this.face(G, o.root, marks('outhouse'), 'grin_x', 'eye_x'); this.scatter(G, 'deadtree', pick(15, .1, 3, .7, 1.4, .5)); this.scatter(G, 'rock', pick(6, -.4, 2, .3, .9, 0)); }

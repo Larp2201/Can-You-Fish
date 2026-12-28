@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Can You Fish?</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><meta name="theme-color" content="#2a160c">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;background:#2a160c;overflow:hidden;font-family:"Comic Sans MS","Comic Neue","Chalkboard SE",cursive,sans-serif;color:#fff1d6}canvas{display:block;position:fixed;inset:0}
+#start{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:4vh 16px;background:rgba(30,15,8,.55);text-align:center}
+h1{font-size:clamp(44px,9vw,104px);line-height:.95;margin:0;color:#ffb347;text-shadow:0 5px 0 #6a2a10;transform:rotate(-2.5deg)}p{margin:0;font-size:18px;max-width:46ch}
+button,input{font:inherit;font-size:20px;border:3px solid #3b1a0a;border-radius:12px;padding:12px 22px;min-height:48px}button{background:#c9572b;color:#fff6e0;cursor:pointer;box-shadow:0 5px 0 #3b1a0a}button:hover:enabled,button:focus-visible{background:#f08a3c}button:active:enabled{transform:translateY(4px);box-shadow:0 1px 0 #3b1a0a}button:disabled{background:#7a6a58;cursor:default}.big{font-size:28px;padding:16px 34px}.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}input{width:120px;text-align:center;text-transform:uppercase;background:#fff1d6;color:#2a160c}#msg{min-height:1.4em;color:#ffd9a0}
+.how{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:center;text-align:left;font-size:15px;background:rgba(20,10,5,.72);padding:16px 22px;border-radius:14px;max-width:920px}.how b{color:#ffb347}.how div{max-width:400px}#wipe{font-size:14px;min-height:0;padding:6px 12px;background:#5a2a1a}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script></head><body>
+<div id="start"><h1>Can You Fish?</h1><p>You crashed into a lighthouse. A man with too many teeth pays you in bottle caps.</p>
+<div class="row"><button id="vr" class="big" disabled>PLAY IN VR</button><button id="pc" class="big" disabled>PLAY ON SCREEN</button></div><p id="msg" role="status">Waking up the fish...</p>
+<div class="row"><button id="host">Host for mates</button><input id="code" maxlength="4" placeholder="CODE" aria-label="Room code"><button id="join">Join</button></div>
+<div class="how"><div><b>VR</b><br>Left stick: walk. Right stick: turn. Click it: swap item.<br>Upper button (B / Y): aim, click, teleport.<br>Trigger: hold, swing, let go to cast. Yank up on a bite. Hold trigger or crank the reel.<br>Grip: grab. Left stick click: menu.<br>Fingers: grip closes all but the middle, trigger the middle, A / X the thumb.</div><div><b>Keyboard</b><br>WASD: walk. Mouse: look. E: talk, grab, use.<br>Hold click, let go: cast. Click on a bite. Hold click: reel.<br>Wheel or 1-9: swap item. T: teleport. Tab: menu.<br>Right click: scope, if you bought one.</div></div><button id="wipe" hidden>Delete my save</button></div>
+<script src="vendor/peerjs.min.js" defer></script><script type="module" src="src/main.js"></script></body></html>

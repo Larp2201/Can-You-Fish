@@ -1,6 +1,6 @@
 // Money, bag, quests. Pure state: the host runs it and everybody else gets a copy.
-import { WATER_ANIMALS, BOSSES, BAITS, UPGRADES, QUESTS, TALK, MAIN } from './data.js';
-export const fresh = () => ({ caps: 0, bag: [], baits: { worm: 1 }, up: { line: 0, motor: 0, spud: 0 }, rewards: {}, beaten: {}, seen: {}, quest: 0, met: {}, done: false });
+import { WATER_ANIMALS, BOSSES, BAITS, UPGRADES, QUESTS, TALK, MAIN, WEAPONS, MODS, STUFF, sells } from './data.js';
+export const fresh = () => ({ caps: 0, bag: [], baits: { worm: 1 }, up: { line: 0, motor: 0, spud: 0 }, rewards: {}, weapons: {}, mods: {}, stuff: {}, beaten: {}, seen: {}, quest: 0, met: {}, done: false });
 const good = n => Number.isInteger(n) && n > 0;
 export function price(s, kind) { return Math.round(WATER_ANIMALS[kind].price * (s.rewards.tache ? 1.5 : 1)); }
 export function act(s, a) {
@@ -20,6 +20,7 @@ export function act(s, a) {
     case 'sellall': if (s.bag.length) { const n = s.bag.length, sum = s.bag.reduce((t, k) => t + price(s, k), 0); s.bag = []; s.caps += sum; ev.push({ type: 'sold', n, sum }); progress('sell'); } break;
     case 'buybait': { const b = BAITS[a.id]; if (!b || !b.price) break; if (s.caps < b.price) { ev.push({ type: 'poor' }); break; } s.caps -= b.price; s.baits[a.id] = (s.baits[a.id] || 0) + 1; ev.push({ type: 'bought', name: b.name }); break; }
     case 'upgrade': { const u = UPGRADES[a.id]; if (!u) break; const l = s.up[a.id], p = u.prices[l]; if (!good(p)) break; if (s.caps < p) { ev.push({ type: 'poor' }); break; } s.caps -= p; s.up[a.id]++; ev.push({ type: 'bought', name: u.name }); break; }
+    case 'buy': { const [set, own] = { weapon: [WEAPONS, 'weapons'], mod: [MODS, 'mods'], stuff: [STUFF, 'stuff'] }[a.set] || []; const it = set && Object.hasOwn(set, a.id) ? set[a.id] : null; if (!it || !sells(it, a.island) || a.island >= openIslands(s) || (s[own][a.id] && !it.use)) break; if (s.caps < it.price) { ev.push({ type: 'poor' }); break; } s.caps -= it.price; s[own][a.id] = (s[own][a.id] || 0) + 1; ev.push({ type: 'bought', name: it.name, set: a.set, id: a.id }); break; }
     case 'usebait': if (BAITS[a.id]?.boss && s.baits[a.id] > 0) { s.baits[a.id]--; ev.push({ type: 'used', id: a.id }); } break;
     case 'brain': s.baits.brain = (s.baits.brain || 0) + 1; ev.push({ type: 'brain' }); break;
     case 'refundbait': if (BAITS[a.id]?.boss) s.baits[a.id] = (s.baits[a.id] || 0) + 1; break;
