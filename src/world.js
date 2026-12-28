@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ISLANDS } from './data.js';
-import { local, noise, DOCKS, FLATS, OPEN, SHOPS } from './terrain.js';
+import { local, noise, DOCKS, FLATS, OPEN, SHOPS, spawnPoint } from './terrain.js';
 import { load, spawn, parts, marks, MAT, U } from './assets.js';
 import { rng } from './flop.js';
 const C = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
@@ -10,6 +10,8 @@ const PAL = [ // low, mid, high, odd bits
 const V = THREE.Vector3;
 export const waveAt = (x, z, t) => .045 * Math.sin(x * .35 + t * 1.1) + .035 * Math.sin(z * .47 - t * .9 + x * .12);
 
+// where people and big things stand, island by island: [x, z, keep this far away]
+const PEOPLE_AT = [[[3.2, -2.2, 2.4], [10.2, -8.6, 2.8], [-13, -10, 4.5], [5.1, .4, 2]], [[0, 6, 2.4], [9.5, -5, 3.6], [-9, -5, 4.5], [10, -14, 3.5]], [[4, 3, 2.4], [-9, -8, 2.6], [5.5, 5, 2]], [[2, 5, 2.4], [-7, -7, 3.6], [3.5, 7, 2]], [[0, 0, 5.5]]];
 export class World {
   constructor(scene, eyes) { this.scene = scene; this.eyes = eyes; this.islands = []; this.fires = []; this.spin = []; }
   sky() {
@@ -36,17 +38,17 @@ export class World {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g.toNonIndexed(), MAT.prop); m.geometry.computeVertexNormals(); m.geometry.computeBoundingSphere(); return m;
   }
   // stamp lots of one model; each gets eyes, and a mouth
-  scatter(G, name, spots, eyePre = 'eye_p') {
-    if (!spots.length) return; const M = spots.map(([x, z, s, a]) => new THREE.Matrix4().compose(new V(x, local(G.i, x, z) - .05, z), new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), a), new V(s, s, s)));
+  scatter(G, name, spots, eyePre = 'eye_p', faces = 99) {
+    if (!spots.length) return; spots.forEach(q => G.used.push(q)); const M = spots.map(([x, z, s, a]) => new THREE.Matrix4().compose(new V(x, local(G.i, x, z) - .05, z), new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), a), new V(s, s, s)));
     for (const p of parts(name)) { const I = new THREE.InstancedMesh(p.geometry, p.material, M.length); M.forEach((m, k) => I.setMatrixAt(k, m.clone().multiply(p.matrix))); I.computeBoundingSphere(); G.add(I); }
-    const k = marks(name); spots.forEach(([x, z, s, a], j) => { const o = new THREE.Object3D(); o.applyMatrix4(M[j]); G.add(o); if (k.grin_p) this.face(G, o, k, 'grin_p', eyePre); });
+    const k = marks(name); spots.forEach(([x, z, s, a], j) => { const o = new THREE.Object3D(); o.applyMatrix4(M[j]); G.add(o); if (k.grin_p && j < faces) this.face(G, o, k, 'grin_p', eyePre); });
   }
   face(G, node, k, grin, eyePre) {
     const g = Math.random() * 99; for (const s of ['R', 'L']) { const e = k[`${eyePre}_${s}`]; if (e) this.eyes.add(node, e.p, e.s, { forward: new V(1, 0, 0), max: 1.3, group: g, lid: 0x6a5a48 }); }
     if (grin && k[grin] && k[grin].s > .01) G.grins.push({ node, p: k[grin].p, s: k[grin].s });
   }
   async island(i) {
-    const s = ISLANDS[i], G = new THREE.Group(); G.i = i; G.grins = []; G.position.set(s.x, 0, s.z); G.add(this.ground(i)); this.scene.add(G); this.islands[i] = G; const r = rng(40 + i), F = FLATS[i];
+    const s = ISLANDS[i], G = new THREE.Group(); G.i = i; G.grins = []; G.used = []; G.position.set(s.x, 0, s.z); G.add(this.ground(i)); this.scene.add(G); this.islands[i] = G; const r = rng(40 + i), F = FLATS[i];
     const pick = (n, lo, hi, smin, smax, clear = 1.2) => { const o = []; let t = 0; while (o.length < n && t++ < 900) { const a = r() * 6.283, d = Math.sqrt(r()) * s.r * 1.05, x = Math.cos(a) * d, z = Math.sin(a) * d, h = local(i, x, z); if (h < lo || h > hi || F.some(f => Math.hypot(x - f[0], z - f[1]) < f[2] * .95 + clear) || o.some(q => Math.hypot(x - q[0], z - q[1]) < 3.2)) continue; const D = DOCKS[i]; if (Math.hypot(x + s.x - D.x, z + s.z - D.z) < 6) continue; o.push([x, z, smin + r() * (smax - smin), r() * 6.283]); } return o; };
     const names = [['palm', 'rock', 'crate', 'lighthouse', 'plane', 'shop', 'dock', 'grin'], ['wreck', 'crate', 'rock', 'dock', 'grin'], ['deadtree', 'outhouse', 'rock', 'dock', 'grin'], ['ice', 'bigfridge', 'crate', 'dock', 'grin'], ['toilet', 'rock', 'deadtree', 'dock', 'grin']][i]; await Promise.all([...names, 'shop'].map(load));
     const put = (name, x, y, z, a, sc = 1, rx = 0, rz = 0) => { const m = spawn(name); m.root.position.set(x, y, z); m.root.rotation.set(rx, a, rz, 'YXZ'); m.root.scale.setScalar(sc); G.add(m.root); return m; };
@@ -55,12 +57,23 @@ export class World {
     if (i === 0) {
       const lh = put('lighthouse', -13, 1.35, -10, -.55); this.face(G, lh.root, marks('lighthouse'), null, 'eye_light'); lh.root.updateMatrix();
       const pl = put('plane', -10.4, 10.1, -11.3, 2.75, 1.15, 0, -.32); const k = marks('plane'); this.face(G, pl.root, k, 'grin_plane', 'eye_plane'); for (const f of ['fire1', 'fire2', 'fire3']) this.fires.push({ node: pl.root, p: k[f].p, s: 1.1 }); this.fires.push({ node: lh.root, p: marks('lighthouse').hole.p, s: 1.6 });
-      this.scatter(G, 'palm', pick(9, .5, 3, .85, 1.35)); this.scatter(G, 'rock', pick(7, -.3, 2, .4, 1.3, 0)); this.scatter(G, 'crate', [[1.6, 11.4, 1, .4], [-7.2, 11.2, 1.2, 1.1], [9.5, 2.6, .9, 2.6]]);
+      this.scatter(G, 'palm', pick(15, .5, 3, .85, 1.35)); this.scatter(G, 'rock', pick(7, -.3, 2, .4, 1.3, 0)); this.scatter(G, 'crate', [[1.6, 11.4, 1, .4], [-7.2, 11.2, 1.2, 1.1], [9.5, 2.6, .9, 2.6]]);
     }
     if (i === 1) { const w = put('wreck', -9, 1.6, -5, .4); this.face(G, w.root, marks('wreck'), 'grin_x', 'eye_x'); const w2 = put('wreck', 10, .9, -14, 2.4, .7, .9); this.face(G, w2.root, marks('wreck'), 'grin_x', 'eye_x'); this.scatter(G, 'crate', pick(9, .4, 3, .9, 2.2)); this.scatter(G, 'rock', pick(6, -.3, 3, .4, 1, 0)); }
     if (i === 2) { const o = put('outhouse', -9, .75, -8, .9); this.face(G, o.root, marks('outhouse'), 'grin_x', 'eye_x'); this.scatter(G, 'deadtree', pick(15, .1, 3, .7, 1.4, .5)); this.scatter(G, 'rock', pick(6, -.4, 2, .3, .9, 0)); }
     if (i === 3) { const b = put('bigfridge', -7, 1.3, -7, -.8); this.face(G, b.root, marks('bigfridge'), 'grin_x', 'eye_x'); this.scatter(G, 'ice', pick(11, .2, 3, .5, 1.5)); this.scatter(G, 'crate', pick(4, .4, 3, .8, 1.2)); }
-    if (i === 4) { const t = put('toilet', 0, 6.05, 0, -.35, 1.1); this.face(G, t.root, marks('toilet'), 'grin_x', 'eye_x'); this.fires.push({ node: t.root, p: marks('toilet').steam.p, s: 1.8, steam: 1 }); this.scatter(G, 'rock', pick(15, -.4, 5, .5, 1.6, 0)); this.scatter(G, 'deadtree', pick(5, .4, 4, .6, 1)); }
+    if (i === 4) { const t = put('toilet', 0, 6.05, 0, -.35, 1.1); this.face(G, t.root, marks('toilet'), 'grin_x', 'eye_x'); this.fires.push({ node: t.root, p: marks('toilet').steam.p, s: 1.8, steam: 1 }); this.scatter(G, 'rock', pick(15, -.4, 5, .5, 1.6, 0)); this.scatter(G, 'deadtree', pick(13, .4, 5.5, .6, 1)); }
+    // clutter: fills the gaps, keeps off people, doors, docks and wherever you wake up
+    const C = [
+      [['bush', 9, .7, 1.4, 4], ['grass', 34, .7, 1.5], ['boxes', 8, .8, 1.2, 4], ['suitcase', 7, .8, 1.15, 4], ['barrel', 4, .85, 1.1, 2], ['deckchair', 3, 1, 1.1], ['parasol', 3, .95, 1.15], ['bones', 4, .7, 1.2], ['sign', 1, 1, 1]],
+      [['barrel', 13, .8, 1.3, 6], ['boxes', 6, .9, 1.4, 4], ['tyres', 9, .8, 1.4], ['grass', 18, .5, 1.1], ['bones', 4, .8, 1.3], ['sign', 1, 1, 1]],
+      [['reeds', 30, .8, 1.5], ['mushroom', 13, .7, 1.7, 6], ['bush', 8, .7, 1.3, 4], ['grass', 16, .7, 1.2], ['boxes', 2, .8, 1, 2], ['tyres', 3, .8, 1.1], ['sign', 1, 1, 1]],
+      [['ice', 9, .22, .5, 3], ['peas', 15, .8, 1.6], ['barrel', 5, .8, 1.1, 3], ['boxes', 5, .9, 1.3, 3], ['bones', 6, .8, 1.5], ['sign', 1, 1, 1]],
+      [['looroll', 18, 1.1, 2.4], ['barrel', 6, .8, 1.2, 3], ['grass', 20, .6, 1.2], ['bush', 8, .7, 1.2, 3], ['boxes', 8, .9, 1.3, 4], ['bones', 5, .8, 1.4], ['sign', 1, 1, 1]]][i], sp = spawnPoint(i);
+    const keep = [...PEOPLE_AT[i], [sp.x - s.x, sp.z - s.z, 1.6], [Q.lx, Q.lz, 2.6], [Q.lx + Math.sin(Q.yaw) * 2.6, Q.lz + Math.cos(Q.yaw) * 2.6, 2], [D.x - s.x, D.z - s.z, 5]]; await Promise.all([...C.map(c => c[0]), 'campfire'].map(load));
+    const free = (n, lo, hi, gap) => { const o = []; let t = 0; while (o.length < n && t++ < 1500) { const a = r() * 6.283, d = Math.sqrt(r()) * s.r, x = Math.cos(a) * d, z = Math.sin(a) * d, h = local(i, x, z); if (h < .22 || Math.abs(local(i, x + .5, z) - h) > .6 || Math.abs(local(i, x, z + .5) - h) > .6 || keep.some(q => Math.hypot(x - q[0], z - q[1]) < q[2]) || G.used.concat(o).some(q => Math.hypot(x - q[0], z - q[1]) < gap)) continue; o.push([x, z, lo + r() * (hi - lo), r() * 6.283]); } return o; };
+    const camp = free(1, 1, 1, 3.2); if (camp[0]) { const [x, z] = camp[0], m = put('campfire', x, local(i, x, z) - .03, z, r() * 6.283); G.used.push(camp[0]); if (i !== 3) this.fires.push({ node: m.root, p: marks('campfire').fire.p, s: .42 }); } // the one on Freezer Burn has gone out
+    for (const [name, n, lo, hi, faces = 99] of C) this.scatter(G, name, free(n, lo, hi, name === 'grass' || name === 'reeds' || name === 'peas' ? 1 : 1.7), 'eye_p', faces);
     // mouths for everything
     G.updateMatrixWorld(true); const inv = G.matrixWorld.clone().invert(), GP = parts('grin'); for (const p of GP) { const I = new THREE.InstancedMesh(p.geometry, p.material, G.grins.length); G.grins.forEach((g, k) => I.setMatrixAt(k, inv.clone().multiply(g.node.matrixWorld).multiply(new THREE.Matrix4().compose(g.p, new THREE.Quaternion(), new V(g.s, g.s, g.s))).multiply(p.matrix))); I.computeBoundingSphere(); G.add(I); }
     G.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
