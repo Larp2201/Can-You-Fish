@@ -4,7 +4,7 @@ A terrible fishing holiday in VR, for up to 3 people. Runs in the Quest browser,
 
 ## Play it
 1. In this repo: Settings, Pages, "Deploy from a branch", pick `main` and `/ (root)`, Save. Wait a minute or two.
-2. Open https://larp2201.github.io/How-to-Phish/ in the Quest browser and press PLAY IN VR.
+2. Open https://larp2201.github.io/Can-You-Fish/ in the Quest browser and press PLAY IN VR.
 
 ## The Quest app (APK)
 The app shows the website above, so Pages has to be on first. To let it open straight into VR, make a public repo called `Larp2201.github.io`, put everything from the `for-user-site` folder in it (keep the folder names and `.nojekyll`), and turn on Pages there too. Install the APK with SideQuest or `adb install`, with developer mode on.
